@@ -50,13 +50,17 @@ describe('parseLoggerFile', () => {
   });
 
   it('prefers the temperature column by header over other number columns', () => {
-    const content = 'No.,Time,Temp,Battery %\n1,2026-09-14 06:00,4.1,98\n2,2026-09-14 06:15,4.2,98\n';
+    const content =
+      'No.,Time,Temp,Battery %\n1,2026-09-14 06:00,4.1,98\n2,2026-09-14 06:15,4.2,98\n';
     const file = parseLoggerFile('x.csv', content);
     expect(file.readings.map((reading) => reading.value)).toEqual([4.1, 4.2]);
   });
 
   it('joins separate date and time columns', () => {
-    const file = parseLoggerFile('x.csv', 'Date,Time,Temp\n14/09/2026,06:00,4.1\n14/09/2026,06:15,4.2\n');
+    const file = parseLoggerFile(
+      'x.csv',
+      'Date,Time,Temp\n14/09/2026,06:00,4.1\n14/09/2026,06:15,4.2\n',
+    );
     expect(file.readings.map((reading) => reading.ts)).toEqual([
       '2026-09-14T06:00:00',
       '2026-09-14T06:15:00',
@@ -64,7 +68,10 @@ describe('parseLoggerFile', () => {
   });
 
   it('reads month-first files when a date cannot be day-first', () => {
-    const file = parseLoggerFile('x.csv', 'Time,Temp\n09/13/2026 06:00,4.1\n09/14/2026 06:00,4.2\n');
+    const file = parseLoggerFile(
+      'x.csv',
+      'Time,Temp\n09/13/2026 06:00,4.1\n09/14/2026 06:00,4.2\n',
+    );
     expect(file.readings[0].ts).toBe('2026-09-13T06:00:00');
   });
 
