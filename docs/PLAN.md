@@ -1,0 +1,73 @@
+# Fridge Monitor — Build Plan
+
+## Stack (and why it's this small)
+
+| Piece | Choice | Why |
+| --- | --- | --- |
+| Language | TypeScript everywhere | One language, shared types between server and client. |
+| Server | Node 24 + Express | Node 24 runs `.ts` files as they are (no build step for the server). |
+| Database | SQLite through the built-in `node:sqlite` | Nothing to install, nothing to compile, one file on disk. |
+| CSV | `papaparse` | Finds the separator by itself and handles quoted cells. |
+| Client | React + Vite + React Router | As asked. Mobile-first plain CSS, no UI kit. |
+| Chart | Recharts | `ReferenceLine` for 5°C, `ReferenceArea` for excursions and gaps. |
+| Tests | Vitest (+ Supertest for the API, Testing Library for a few UI pieces) | One test runner for everything. |
+| Style | ESLint + Prettier with `semi: true` | Semicolons at the end of every statement, enforced by the tools. |
+
+**One package, not a monorepo.** There is one `package.json` and one `npm install`. Uploads are sent as JSON (`{ name, content }`), because the files are a few KB each, so there is no multipart library. There is no ORM and no state library.
+
+```
+package.json  vite.config.ts  tsconfig.json  Dockerfile  docker-compose.yml
+src/
+  shared/types.ts              # API types used by both sides
+  server/
+    domain/                    # pure functions, tested first (TDD)
+      config.ts                # thresholds: limit, gap, brief, trend
+      parseTimestamp.ts
+      parseLoggerFile.ts       # finds columns, unit, logger ID
+      analyze.ts               # excursions, gaps, trend, status
+    db.ts                      # schema + queries
+    app.ts                     # Express routes
+    index.ts                   # starts the server on 0.0.0.0 and prints the Wi-Fi URL
+  client/
+    pages/ Upload, Overview, Fridge, Report, Settings
+    components/ StatusTile, TempChart, ...
+    api.ts
+sample-data/                   # made-up logger files, one week, 12 branches
+docs/ SPEC.md PLAN.md
+README.md NOTES.md CLAUDE.md
+```
+
+## Database
+
+```
+fridges(id, branch, name, max_temp_c DEFAULT 5)
+loggers(id TEXT PK, unit 'C'|'F' DEFAULT 'C')
+assignments(id, logger_id, fridge_id, start_ts, end_ts NULL)
+readings(logger_id, ts, temp_c NULL /* NULL = ERR */, PRIMARY KEY (logger_id, ts))
+```
+
+## API
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/api/uploads?dryRun=true` | Parse the files and return the preview. Nothing is saved. |
+| POST | `/api/uploads` | Same request, saves the readings (`INSERT OR IGNORE`). |
+| GET | `/api/overview` | Branches → fridges with status, latest reading and main problem. |
+| GET | `/api/fridges/:id?from&to` | Readings, analysis and logger history. |
+| GET | `/api/report?from&to&branch` | Excursions and gaps per fridge. |
+| GET/POST/PUT/DELETE | `/api/fridges`, `/api/loggers` | Settings. |
+| POST | `/api/assignments` | Put a logger in a fridge from a date (ends its previous assignment). |
+
+## Steps (TDD: failing test → make it pass → tidy up)
+
+1. **Scaffold**: package.json, TS config, Vitest, ESLint/Prettier (`semi: true`), `git init`.
+2. **`parseTimestamp`** (tests first): ISO, `/` `.` `-`, `T`, seconds, AM/PM, 2-digit year, day-first vs month-first per file, invalid dates.
+3. **`parseLoggerFile`** (tests first): columns in either order, header lines and text above them, no header at all, `;` / `,` / tab, `ERR`, °F header, logger ID from the file name or the text, duplicates, unsorted rows.
+4. **`analyze`** (tests first, using the email's own rows): Tel Aviv 9.4 spike → brief; Rishon → ongoing → red; Jerusalem 2 h 15 m gap; slow 2-day warming → amber; an excursion that runs into a gap; status and sort order.
+5. **DB + API** (Supertest on an in-memory DB, tests first): dry run saves nothing; a second upload of the same file adds nothing; TL-0417's move splits its readings between Walk-in and Display 2; Haifa is stored in °C; overview order.
+6. **Sample data + seed**: a script that writes one week of CSV files in 3–4 different file layouts, covering every case in SPEC §2; the first run seeds 12 branches, their fridges and loggers.
+7. **Client**: Overview → Fridge page (chart) → Upload → Report (print CSS) → Settings. A few component tests (tile colour, upload preview).
+8. **Running it**: `npm install && npm start` (builds the client, the server serves it on port 3000 and prints `http://<laptop-ip>:3000` for the phone), `npm run dev`, `docker compose up`.
+9. **Docs**: README (clone → running), NOTES.md (time spent, decisions, questions for Summer, what's not done, AI notes), CLAUDE.md (project rules for the AI tool).
+
+I'll commit after each step, so the history shows the red → green steps.
