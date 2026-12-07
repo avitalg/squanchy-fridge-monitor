@@ -1,17 +1,40 @@
 import type { Reading } from '../../../shared/types.ts';
 import { type Db, inTransaction } from '../../db.ts';
 
+const INSERT_BATCH = 100;
+
+const insertSql = (rowCount: number): string =>
+  `INSERT OR IGNORE INTO readings (logger_id, ts, temp_c) VALUES ${Array.from(
+    { length: rowCount },
+    () => '(?, ?, ?)',
+  ).join(', ')}`;
+
+const bindReadings = (loggerId: string, readings: Reading[], start: number, count: number) =>
+  readings.slice(start, start + count).flatMap((reading) => [loggerId, reading.ts, reading.tempC]);
+
+function runInsert(db: Db, loggerId: string, readings: Reading[], start: number, count: number) {
+  const inserted = db
+    .prepare(insertSql(count))
+    .run(...bindReadings(loggerId, readings, start, count));
+  return Number(inserted.changes);
+}
+
+function insertAll(db: Db, loggerId: string, readings: Reading[]): number {
+  let saved = 0;
+  let start = 0;
+  while (start + INSERT_BATCH <= readings.length) {
+    saved += runInsert(db, loggerId, readings, start, INSERT_BATCH);
+    start += INSERT_BATCH;
+  }
+  if (start < readings.length) {
+    saved += runInsert(db, loggerId, readings, start, readings.length - start);
+  }
+  return saved;
+}
+
 /** Saves readings, skipping ones already stored. Returns how many were new. */
 export function insertReadings(db: Db, loggerId: string, readings: Reading[]): number {
-  const insert = db.prepare(
-    'INSERT OR IGNORE INTO readings (logger_id, ts, temp_c) VALUES (?, ?, ?)',
-  );
-  return inTransaction(db, () =>
-    readings.reduce(
-      (saved, reading) => saved + Number(insert.run(loggerId, reading.ts, reading.tempC).changes),
-      0,
-    ),
-  );
+  return inTransaction(db, () => insertAll(db, loggerId, readings));
 }
 
 export function storedTimestamps(
@@ -26,21 +49,60 @@ export function storedTimestamps(
   return new Set(rows.map((row) => row.ts));
 }
 
-/** A fridge's readings in [from, to), from whichever logger was in it at the time. */
-export function fridgeReadings(db: Db, fridgeId: number, from: string, to: string): Reading[] {
+interface AssignmentWindow {
+  loggerId: string;
+  start: string;
+  end: string | null;
+}
+
+function assignmentWindows(db: Db, fridgeId: number, from: string, to: string): AssignmentWindow[] {
   return db
     .prepare(
-      `SELECT r.ts, r.temp_c AS tempC
-       FROM readings r JOIN assignments a ON a.logger_id = r.logger_id
-       WHERE a.fridge_id = ?
-         AND r.ts >= a.start_ts AND (a.end_ts IS NULL OR r.ts < a.end_ts)
-         AND r.ts >= ? AND r.ts < ?
-       ORDER BY r.ts`,
+      `SELECT logger_id AS loggerId, start_ts AS start, end_ts AS "end"
+       FROM assignments
+       WHERE fridge_id = ? AND start_ts < ? AND (end_ts IS NULL OR end_ts > ?)
+       ORDER BY start_ts`,
     )
-    .all(fridgeId, from, to) as unknown as Reading[];
+    .all(fridgeId, to, from) as unknown as AssignmentWindow[];
+}
+
+function clipped(
+  span: AssignmentWindow,
+  from: string,
+  to: string,
+): { start: string; end: string } | null {
+  const start = span.start > from ? span.start : from;
+  const end = span.end !== null && span.end < to ? span.end : to;
+  return start >= end ? null : { start, end };
+}
+
+/**
+ * A fridge's readings in [from, to), from whichever logger was in it at the time.
+ * Each assignment is a primary-key range on (logger_id, ts), then the pieces are sorted.
+ */
+export function fridgeReadings(db: Db, fridgeId: number, from: string, to: string): Reading[] {
+  const select = db.prepare(
+    `SELECT ts, temp_c AS tempC FROM readings
+     WHERE logger_id = ? AND ts >= ? AND ts < ?
+     ORDER BY ts`,
+  );
+  const readings = assignmentWindows(db, fridgeId, from, to).flatMap((span) => {
+    const range = clipped(span, from, to);
+    if (range === null) {
+      return [];
+    }
+    return select.all(span.loggerId, range.start, range.end) as unknown as Reading[];
+  });
+  return readings.sort((a, b) => a.ts.localeCompare(b.ts));
 }
 
 export function newestReadingTs(db: Db): string | null {
-  const row = db.prepare('SELECT MAX(ts) AS ts FROM readings').get() as { ts: string | null };
+  const row = db
+    .prepare(
+      `SELECT MAX(ts) AS ts FROM (
+         SELECT MAX(ts) AS ts FROM readings GROUP BY logger_id
+       )`,
+    )
+    .get() as { ts: string | null };
   return row.ts;
 }
