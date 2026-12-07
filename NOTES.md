@@ -36,7 +36,6 @@
 ## What's not done / with one more hour
 
 - **Not done:** users and login (anyone on the Wi-Fi can use it), alerts, `.xlsx` import, importing the old combined Excel sheet, a minimum temperature, time zones (a daylight-saving switch can add or hide one hour once a year), deleting a bad upload, correcting a past logger move, flagging silence at the _start_ of a period (only the end is checked).
-- **Docker:** tested by building the image, uploading the sample week and restarting the container; the overview matched the README table and the data survived the restart.
 - **With one more hour:** a "delete this upload" button; Playwright end-to-end tests for upload → overview → report; showing the warming trend in the inspector report too; a per-branch limit default.
 
 ## How I worked with the AI tool (Claude Code)
@@ -55,3 +54,4 @@
 ## Anything else
 
 - The sample week ([src/server/seed/sampleFiles.ts](src/server/seed/sampleFiles.ts)) is also a test: [sampleWeek.test.ts](src/server/seed/sampleWeek.test.ts) uploads it and checks that every case from the email gets the right colour.
+- Docker was tested by building the image, uploading the sample week and restarting the container: the overview matched the README table and the data survived the restart.
