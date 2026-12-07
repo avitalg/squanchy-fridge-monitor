@@ -2,6 +2,7 @@ import { type RequestHandler, Router } from 'express';
 import type { Period } from '../../../shared/types.ts';
 import type { Db } from '../../db.ts';
 import { parseTimestamp } from '../../domain/parseTimestamp.ts';
+import { MAX_PERIOD_DAYS } from '../../domain/config.ts';
 import { HttpError, onlyAllow, requireId } from '../../http.ts';
 import { defaultPeriod, getFridgePage, getOverview, getReport } from './monitoring.service.ts';
 
@@ -17,6 +18,11 @@ function parsePeriod(query: Record<string, unknown>): Period | undefined {
   }
   if (!isDay(query.from) || !isDay(query.to) || query.from > query.to) {
     throw new HttpError(400, 'from and to must be days (YYYY-MM-DD), from not after to');
+  }
+  // SQLite calls block the server, so one request can't ask for years of readings.
+  const days = (Date.parse(query.to) - Date.parse(query.from)) / 86_400_000 + 1;
+  if (days > MAX_PERIOD_DAYS) {
+    throw new HttpError(400, `Choose at most ${MAX_PERIOD_DAYS} days`);
   }
   return { from: query.from, to: query.to };
 }

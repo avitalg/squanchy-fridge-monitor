@@ -9,12 +9,20 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { Analysis, Reading } from '../../../shared/types.ts';
+import type { Analysis, Excursion, Reading } from '../../../shared/types.ts';
 import { formatDate, formatDateTime, formatTemp } from '../../../shared/format.ts';
 
 const QUARTER_HOUR_MS = 15 * 60_000;
 const toMs = (ts: string): number => Date.parse(`${ts}Z`);
 const fromMs = (ms: number): string => new Date(ms).toISOString().slice(0, 19);
+
+/** Where to stop shading: back under the limit, or where the data stopped. One reading still shows. */
+export function excursionEndMs(excursion: Excursion): number {
+  const start = toMs(excursion.start);
+  const end =
+    excursion.end === null ? start + excursion.durationMinutes * 60_000 : toMs(excursion.end);
+  return Math.max(end, start + QUARTER_HOUR_MS);
+}
 
 interface Props {
   readings: Reading[];
@@ -77,12 +85,11 @@ export function TempChart({ readings, analysis, limitC }: Props) {
           ))}
           {analysis.excursions.map((excursion) => {
             const start = toMs(excursion.start);
-            const end = excursion.end === null ? lastMs : toMs(excursion.end);
             return (
               <ReferenceArea
                 key={`excursion-${excursion.start}`}
                 x1={start}
-                x2={Math.max(end, start + QUARTER_HOUR_MS)}
+                x2={excursionEndMs(excursion)}
                 fill={excursion.brief ? '#f59e0b' : '#dc2626'}
                 fillOpacity={0.2}
               />

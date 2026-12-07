@@ -49,7 +49,7 @@ export function describeProblem(analysis: Analysis, limitC: number): string {
     return 'No data';
   }
   if (analysis.status === 'amber') {
-    if (analysis.trendCPerDay !== null && analysis.trendCPerDay > 0) {
+    if (analysis.isWarming) {
       return `Warming ${analysis.trendCPerDay}°C a day`;
     }
     const longestGap = analysis.gaps.reduce<(typeof analysis.gaps)[number] | null>(

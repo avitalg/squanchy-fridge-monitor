@@ -1,4 +1,5 @@
 import { type RequestHandler, Router } from 'express';
+import { formatDateTime } from '../../../shared/format.ts';
 import type { Unit } from '../../../shared/types.ts';
 import type { Db } from '../../db.ts';
 import { DEFAULT_LIMIT_C } from '../../domain/config.ts';
@@ -16,6 +17,7 @@ import {
   assignLogger,
   getAssignment,
   getLogger,
+  latestAssignmentStart,
   listLoggers,
   saveLogger,
 } from './loggers.repository.ts';
@@ -127,7 +129,17 @@ function requireFridge(db: Db, fridgeId: number): void {
 function newAssignmentId(db: Db, body: Record<string, unknown>): number {
   const fridgeId = requireId(body.fridgeId);
   requireFridge(db, fridgeId);
-  return assignLogger(db, requireLoggerId(body.loggerId), fridgeId, assignmentStart(body.start));
+  const loggerId = requireLoggerId(body.loggerId);
+  const start = assignmentStart(body.start);
+  // Moving into the past would end or overlap assignments that already have readings.
+  const latest = latestAssignmentStart(db, loggerId, fridgeId);
+  if (latest !== null && start <= latest) {
+    throw new HttpError(
+      409,
+      `This move must come after ${formatDateTime(latest, { withYear: true })}`,
+    );
+  }
+  return assignLogger(db, loggerId, fridgeId, start);
 }
 
 function createAssignmentHandler(db: Db): RequestHandler {

@@ -86,22 +86,21 @@ export function fridgeReadings(db: Db, fridgeId: number, from: string, to: strin
      WHERE logger_id = ? AND ts >= ? AND ts < ?
      ORDER BY ts`,
   );
-  const readings = assignmentWindows(db, fridgeId, from, to).flatMap((span) => {
+  // Assignments of one fridge never overlap and come in time order, so the pieces are in order.
+  return assignmentWindows(db, fridgeId, from, to).flatMap((span) => {
     const range = clipped(span, from, to);
     if (range === null) {
       return [];
     }
     return select.all(span.loggerId, range.start, range.end) as unknown as Reading[];
   });
-  return readings.sort((a, b) => a.ts.localeCompare(b.ts));
 }
 
 export function newestReadingTs(db: Db): string | null {
   const row = db
     .prepare(
-      `SELECT MAX(ts) AS ts FROM (
-         SELECT MAX(ts) AS ts FROM readings GROUP BY logger_id
-       )`,
+      // One index lookup per logger: MAX(ts) over the whole table would read every row.
+      'SELECT MAX((SELECT MAX(r.ts) FROM readings r WHERE r.logger_id = l.id)) AS ts FROM loggers l',
     )
     .get() as { ts: string | null };
   return row.ts;

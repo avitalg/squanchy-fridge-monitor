@@ -36,6 +36,14 @@ function endOpenAssignments(db: Db, loggerId: string, fridgeId: number, start: s
   db.prepare('DELETE FROM assignments WHERE end_ts IS NOT NULL AND end_ts <= start_ts').run();
 }
 
+/** The newest move of this logger or into this fridge. A new move must come after it. */
+export function latestAssignmentStart(db: Db, loggerId: string, fridgeId: number): string | null {
+  const row = db
+    .prepare('SELECT MAX(start_ts) AS ts FROM assignments WHERE logger_id = ? OR fridge_id = ?')
+    .get(loggerId, fridgeId) as { ts: string | null };
+  return row.ts;
+}
+
 export function assignLogger(db: Db, loggerId: string, fridgeId: number, start: string): number {
   return inTransaction(db, () => {
     ensureLogger(db, loggerId);

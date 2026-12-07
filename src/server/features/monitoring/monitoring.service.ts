@@ -27,20 +27,30 @@ export function defaultPeriod(db: Db): Period | null {
   return { from: addDays(to, -(OVERVIEW_DAYS - 1)), to };
 }
 
-function readingsIn(db: Db, fridgeId: number, period: Period | null): Reading[] {
-  if (period === null) {
-    return [];
-  }
-  return fridgeReadings(
-    db,
-    fridgeId,
-    `${period.from}T00:00:00`,
-    `${addDays(period.to, 1)}T00:00:00`,
-  );
+interface Span {
+  from: string;
+  to: string;
+  /** No logger can have data after the newest reading, so silence only counts until then. */
+  dataEnd: string;
 }
 
-function summarize(db: Db, fridge: FridgeInfo, period: Period | null): FridgeSummary {
-  return { ...fridge, analysis: analyze(readingsIn(db, fridge.id, period), fridge.limitC) };
+function spanOf(db: Db, period: Period | null): Span | null {
+  const newest = newestReadingTs(db);
+  if (period === null || newest === null) {
+    return null;
+  }
+  const to = `${addDays(period.to, 1)}T00:00:00`;
+  return { from: `${period.from}T00:00:00`, to, dataEnd: newest < to ? newest : to };
+}
+
+function analyzeFridge(db: Db, fridge: FridgeInfo, span: Span | null) {
+  const readings: Reading[] =
+    span === null ? [] : fridgeReadings(db, fridge.id, span.from, span.to);
+  return { readings, analysis: analyze(readings, fridge.limitC, span?.dataEnd) };
+}
+
+function summarize(db: Db, fridge: FridgeInfo, span: Span | null): FridgeSummary {
+  return { ...fridge, analysis: analyzeFridge(db, fridge, span).analysis };
 }
 
 function groupByBranch(summaries: FridgeSummary[]): Overview['branches'] {
@@ -54,21 +64,11 @@ function groupByBranch(summaries: FridgeSummary[]): Overview['branches'] {
 /** Fridges grouped by branch; worst fridge first, and the branch with the worst fridge first. */
 export function getOverview(db: Db, period?: Period): Overview {
   const chosen = period ?? defaultPeriod(db);
+  const span = spanOf(db, chosen);
   const summaries = listFridges(db)
-    .map((fridge) => summarize(db, fridge, chosen))
+    .map((fridge) => summarize(db, fridge, span))
     .sort((a, b) => compareBySeverity(a.analysis, b.analysis));
   return { period: chosen, branches: groupByBranch(summaries) };
-}
-
-function pageFor(db: Db, fridge: FridgeInfo, period: Period | null): FridgePage {
-  const readings = readingsIn(db, fridge.id, period);
-  return {
-    fridge,
-    period,
-    readings,
-    analysis: analyze(readings, fridge.limitC),
-    loggerHistory: loggerHistory(db, fridge.id),
-  };
 }
 
 export function getFridgePage(db: Db, id: number, period?: Period): FridgePage | undefined {
@@ -76,14 +76,17 @@ export function getFridgePage(db: Db, id: number, period?: Period): FridgePage |
   if (fridge === undefined) {
     return undefined;
   }
-  return pageFor(db, fridge, period ?? defaultPeriod(db));
+  const chosen = period ?? defaultPeriod(db);
+  const { readings, analysis } = analyzeFridge(db, fridge, spanOf(db, chosen));
+  return { fridge, period: chosen, readings, analysis, loggerHistory: loggerHistory(db, id) };
 }
 
 export function getReport(db: Db, period: Period, branch?: string): Report {
+  const span = spanOf(db, period);
   const fridges = listFridges(db)
     .filter(
       (fridge) => branch === undefined || fridge.branch.toLowerCase() === branch.toLowerCase(),
     )
-    .map((fridge) => summarize(db, fridge, period));
+    .map((fridge) => summarize(db, fridge, span));
   return { period, fridges };
 }

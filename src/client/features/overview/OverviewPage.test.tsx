@@ -23,6 +23,7 @@ function fridge(id: number, branch: string, name: string, status: Status): Fridg
       gaps: [],
       errorReadings: 0,
       trendCPerDay: null,
+      isWarming: false,
       minutesAboveLimit: 0,
     },
   };

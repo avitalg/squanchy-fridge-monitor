@@ -26,6 +26,7 @@ const rishon: FridgeSummary = {
     gaps: [],
     errorReadings: 0,
     trendCPerDay: null,
+    isWarming: false,
     minutesAboveLimit: 30,
   },
 };

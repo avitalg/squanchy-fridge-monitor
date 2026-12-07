@@ -17,10 +17,14 @@ export const toMinutes = (ts: string): number => Date.parse(`${ts}Z`) / 60_000;
 
 const minutesBetween = (from: string, to: string): number => toMinutes(to) - toMinutes(from);
 
-function findGaps(readings: ValidReading[]): Gap[] {
-  return readings.slice(1).flatMap((reading, index) => {
-    const minutes = minutesBetween(readings[index].ts, reading.ts);
-    return minutes > GAP_MINUTES ? [{ start: readings[index].ts, end: reading.ts, minutes }] : [];
+/** Silence after the last reading counts too, up to `periodEnd`: the logger may have died. */
+function findGaps(readings: ValidReading[], periodEnd?: string): Gap[] {
+  const ends =
+    periodEnd === undefined ? readings.slice(1) : [...readings.slice(1), { ts: periodEnd }];
+  return ends.flatMap((next, index) => {
+    const start = readings[index].ts;
+    const minutes = minutesBetween(start, next.ts);
+    return minutes > GAP_MINUTES ? [{ start, end: next.ts, minutes }] : [];
   });
 }
 
@@ -136,23 +140,27 @@ function statusOf(analysis: Omit<Analysis, 'status'>): Status {
   if (analysis.excursions.some((excursion) => !excursion.brief)) {
     return 'red';
   }
-  const isWarming = (analysis.trendCPerDay ?? 0) >= TREND_MIN_C_PER_DAY;
-  if (isWarming || analysis.gaps.length > 0 || analysis.errorReadings > 0) {
+  if (analysis.isWarming || analysis.gaps.length > 0 || analysis.errorReadings > 0) {
     return 'amber';
   }
   return 'green';
 }
 
-/** Everything wrong with one fridge in one period. `readings` must be sorted by time. */
-export function analyze(readings: Reading[], limitC: number): Analysis {
+/**
+ * Everything wrong with one fridge in one period. `readings` must be sorted by time.
+ * `periodEnd` is where data should reach; without it, silence after the last reading is ignored.
+ */
+export function analyze(readings: Reading[], limitC: number, periodEnd?: string): Analysis {
   const valid = readings.filter((reading): reading is ValidReading => reading.tempC !== null);
   const excursions = findExcursions(valid, limitC);
+  const trendCPerDay = findTrend(valid);
   const result = {
     latest: valid.at(-1) ?? null,
     excursions,
-    gaps: findGaps(valid),
+    gaps: valid.length === 0 ? [] : findGaps(valid, periodEnd),
     errorReadings: readings.length - valid.length,
-    trendCPerDay: findTrend(valid),
+    trendCPerDay,
+    isWarming: (trendCPerDay ?? 0) >= TREND_MIN_C_PER_DAY,
     minutesAboveLimit: excursions.reduce((sum, excursion) => sum + excursion.durationMinutes, 0),
   };
   return { status: statusOf(result), ...result };

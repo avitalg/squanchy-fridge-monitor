@@ -26,9 +26,12 @@ const CELSIUS = /°\s*C\b|\(\s*C\s*\)|celsius|\bdeg\s*C\b/i;
 const isDateLike = (cell: string): boolean =>
   parseTimestamp(cell, 'dmy') !== null || parseTimestamp(cell, 'mdy') !== null;
 
+/** `3.8`, `3,8`, `+3.8`, `3.8 °C`, `3.8C`. The unit in a cell is ignored: the header or Settings decide it. */
+const TEMP_CELL = /^([+-]?\d+(?:[.,]\d+)?)\s*(?:°\s*)?[CF]?$/i;
+
 function parseNumber(cell: string): number | null {
-  const text = cell.trim().replace(/^(-?\d+),(\d+)$/, '$1.$2');
-  return /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : null;
+  const match = cell.trim().match(TEMP_CELL);
+  return match ? Number(match[1].replace(',', '.')) : null;
 }
 
 /** The separator found on the most lines wins; ties go to tab, then semicolon. */
@@ -67,7 +70,9 @@ function parseRows(content: string): string[][] {
   }).data.map((row) => row.map((cell) => cell.trim()));
 }
 
-const columnCount = (rows: string[][]): number => Math.max(0, ...rows.map((row) => row.length));
+// Not Math.max(...lengths): spreading a long file's rows overflows the call stack.
+const columnCount = (rows: string[][]): number =>
+  rows.reduce((widest, row) => Math.max(widest, row.length), 0);
 
 const cells = (rows: string[][], column: number, from = 0): string[] =>
   rows.slice(from).map((row) => row[column] ?? '');
