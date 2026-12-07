@@ -23,9 +23,19 @@ function FridgeRow({ fridge, branches }: { fridge: FridgeInfo; branches: string[
     mutationFn: (values: FridgeFormValues) => api.updateFridge(fridge.id, values),
   });
   const remove = useMutation({ mutationFn: () => api.deleteFridge(fridge.id) });
+
   if (isEditing) {
+    const confirmRemove = async () => {
+      if (
+        window.confirm(
+          `Delete ${fridge.branch} · ${fridge.name}? Its readings stay with its logger.`,
+        )
+      ) {
+        await remove.mutateAsync();
+      }
+    };
     return (
-      <li className="py-2">
+      <li className="py-3">
         <FridgeForm
           initial={{ branch: fridge.branch, name: fridge.name, limitC: fridge.limitC }}
           branches={branches}
@@ -35,48 +45,27 @@ function FridgeRow({ fridge, branches }: { fridge: FridgeInfo; branches: string[
             setIsEditing(false);
           }}
           onCancel={() => setIsEditing(false)}
+          onDelete={confirmRemove}
         />
       </li>
     );
   }
 
-  const confirmRemove = () => {
-    if (
-      window.confirm(`Delete ${fridge.branch} · ${fridge.name}? Its readings stay with its logger.`)
-    ) {
-      remove.mutate();
-    }
-  };
-
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-      <span>
+    <li className="flex items-center justify-between gap-3 py-2.5 text-sm">
+      <span className="min-w-0">
         <span className="font-medium">{fridge.name}</span>
-        <span className="text-slate-500">
-          {' '}
-          · limit {fridge.limitC}°C · {fridge.loggerId ?? 'no logger'}
+        <span className="block text-xs text-slate-500">
+          Limit {fridge.limitC}°C · {fridge.loggerId ?? 'no logger'}
         </span>
       </span>
-      <span className="flex shrink-0 gap-1">
-        <button
-          onClick={() => setIsEditing(true)}
-          className="rounded-lg px-2 py-1 font-medium text-slate-700 hover:bg-slate-100"
-        >
-          Edit
-        </button>
-        <button
-          onClick={confirmRemove}
-          disabled={remove.isPending}
-          className="rounded-lg px-2 py-1 font-medium text-red-700 hover:bg-red-50"
-        >
-          Delete
-        </button>
-      </span>
-      {remove.error && (
-        <p role="alert" className="w-full text-red-700">
-          {remove.error.message}
-        </p>
-      )}
+      <button
+        onClick={() => setIsEditing(true)}
+        aria-label={`Edit ${fridge.branch} ${fridge.name}`}
+        className="shrink-0 rounded-lg px-2.5 py-1 font-medium text-sky-700 hover:bg-sky-50"
+      >
+        Edit
+      </button>
     </li>
   );
 }

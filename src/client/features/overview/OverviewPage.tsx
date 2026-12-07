@@ -1,19 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import type { Status } from '../../../shared/types.ts';
-import { formatDate } from '../../../shared/format.ts';
-import {
-  labelClass,
-  panelClass,
-  secondaryButtonClass,
-  selectClass,
-  textLinkClass,
-} from '../../components/controls.ts';
+import { panelClass, selectClass, textLinkClass } from '../../components/controls.ts';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { queries } from '../../lib/queries.ts';
-import { FridgeTile } from './FridgeTile.tsx';
+import { FridgeRow, FridgeTile } from './FridgeTile.tsx';
 
 const STATUSES: Status[] = ['red', 'amber', 'grey', 'green'];
 
@@ -64,71 +57,71 @@ export function OverviewPage() {
     inBranch.filter((fridge) => fridge.analysis.status === item).length;
   const visible = data.branches
     .filter((group) => branch === '' || group.branch === branch)
-    .map((group) => ({
-      ...group,
-      fridges: group.fridges.filter(
-        (fridge) => status === null || fridge.analysis.status === status,
-      ),
-    }))
-    .filter((group) => group.fridges.length > 0);
+    .flatMap((group) => group.fridges)
+    .filter((fridge) => status === null || fridge.analysis.status === status);
+  // The server already puts the worst branch first; this keeps that order within each colour.
+  const attention = visible
+    .filter((fridge) => fridge.analysis.status !== 'green')
+    .sort((a, b) => STATUSES.indexOf(a.analysis.status) - STATUSES.indexOf(b.analysis.status));
+  // Nothing to rank among fridges that are fine: alphabetical is easiest to scan.
+  const allGood = visible
+    .filter((fridge) => fridge.analysis.status === 'green')
+    .sort((a, b) => `${a.branch} ${a.name}`.localeCompare(`${b.branch} ${b.name}`));
+  const linkTo = (id: number) =>
+    period ? `/fridges/${id}?from=${period.from}&to=${period.to}` : undefined;
 
   return (
     <div className="space-y-6">
-      <header className="space-y-4">
+      <header className="space-y-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">All fridges</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {data.period
-              ? `${period ? '' : 'Last 7 days of data: '}${formatDate(data.period.from)} – ${formatDate(data.period.to)}`
-              : 'No readings yet.'}
-          </p>
-        </div>
-        <div className={`${panelClass} space-y-4`}>
-          <div className="flex flex-wrap items-end gap-3">
-            <PeriodPicker key={`${data.period?.from}-${data.period?.to}`} period={data.period} />
-            {period && (
-              <button type="button" onClick={showLastWeek} className={secondaryButtonClass}>
-                Last 7 days
-              </button>
-            )}
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex flex-wrap gap-2">
-              {STATUSES.filter((item) => countOf(item) > 0 || item === status).map((item) => (
+          <h1 className="text-2xl font-bold tracking-tight">Fridges</h1>
+          {data.period ? (
+            <div className="flex flex-wrap items-center gap-x-2">
+              <PeriodPicker key={`${data.period.from}-${data.period.to}`} period={data.period} />
+              {period && (
                 <button
-                  key={item}
                   type="button"
-                  aria-pressed={item === status}
-                  onClick={() => setFilter('status', item === status ? '' : item)}
-                  className={`flex items-center gap-1.5 rounded-full py-1 pr-1 pl-1 text-sm transition ${
-                    item === status
-                      ? 'bg-slate-900/5 ring-2 ring-slate-900 ring-offset-2 ring-offset-white'
-                      : 'hover:bg-slate-100'
-                  }`}
+                  onClick={showLastWeek}
+                  className="rounded-lg px-1.5 py-0.5 text-sm font-medium text-sky-700 hover:bg-sky-50"
                 >
-                  <StatusBadge status={item} />
-                  <span className="min-w-5 pr-1.5 text-center font-semibold tabular-nums text-slate-800">
-                    {countOf(item)}
-                  </span>
+                  Back to last 7 days
                 </button>
-              ))}
+              )}
             </div>
-            <label className={`${labelClass} sm:w-56`}>
-              Branch
-              <select
-                value={branch}
-                onChange={(event) => setFilter('branch', event.target.value)}
-                className={`${selectClass} w-full font-medium`}
-              >
-                <option value="">All branches</option>
-                {data.branches.map((group) => (
-                  <option key={group.branch} value={group.branch}>
-                    {group.branch}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          ) : (
+            <p className="mt-1 text-sm text-slate-600">No readings yet.</p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {STATUSES.filter((item) => countOf(item) > 0 || item === status).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={item === status}
+              onClick={() => setFilter('status', item === status ? '' : item)}
+              className={`flex items-center gap-1 rounded-full py-0.5 pr-2 pl-0.5 text-sm transition ${
+                item === status
+                  ? 'bg-white ring-2 ring-slate-900'
+                  : 'bg-white/60 ring-1 ring-slate-200 hover:bg-white'
+              }`}
+            >
+              <StatusBadge status={item} />
+              <span className="font-semibold tabular-nums text-slate-800">{countOf(item)}</span>
+            </button>
+          ))}
+          <select
+            aria-label="Branch"
+            value={branch}
+            onChange={(event) => setFilter('branch', event.target.value)}
+            className={`${selectClass} ml-auto py-1.5 pr-9 font-medium`}
+          >
+            <option value="">All branches</option>
+            {data.branches.map((group) => (
+              <option key={group.branch} value={group.branch}>
+                {group.branch}
+              </option>
+            ))}
+          </select>
         </div>
       </header>
 
@@ -146,27 +139,31 @@ export function OverviewPage() {
         <p className={`${panelClass} text-sm text-slate-600`}>No fridges match these filters.</p>
       )}
 
-      {visible.map((group) => (
-        <section key={group.branch} aria-labelledby={`branch-${group.branch}`}>
-          <h2
-            id={`branch-${group.branch}`}
-            className="mb-3 text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase"
-          >
-            {group.branch}
+      {attention.length > 0 && (
+        <section aria-labelledby="needs-attention" className="space-y-3">
+          <h2 id="needs-attention" className="font-semibold tracking-tight">
+            Needs attention
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {group.fridges.map((fridge) => (
-              <FridgeTile
-                key={fridge.id}
-                fridge={fridge}
-                to={
-                  period ? `/fridges/${fridge.id}?from=${period.from}&to=${period.to}` : undefined
-                }
-              />
+            {attention.map((fridge) => (
+              <FridgeTile key={fridge.id} fridge={fridge} to={linkTo(fridge.id)} />
             ))}
           </div>
         </section>
-      ))}
+      )}
+
+      {allGood.length > 0 && (
+        <section aria-label="All good" className="space-y-3">
+          <h2 className="font-semibold tracking-tight">
+            All good <span className="font-normal text-slate-500">· {allGood.length}</span>
+          </h2>
+          <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:grid sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3">
+            {allGood.map((fridge) => (
+              <FridgeRow key={fridge.id} fridge={fridge} to={linkTo(fridge.id)} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -5,11 +5,11 @@ import { formatDate, formatDuration } from '../../../shared/format.ts';
 import {
   labelClass,
   panelClass,
-  secondaryButtonClass,
+  primaryButtonClass,
   selectClass,
 } from '../../components/controls.ts';
 import { BRIEF_EXCURSION_MINUTES } from '../../../server/domain/config.ts';
-import { ExcursionTable } from '../../components/ExcursionTable.tsx';
+import { ExcursionList } from '../../components/ExcursionList.tsx';
 import { GapList } from '../../components/GapList.tsx';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
@@ -42,7 +42,11 @@ function FridgeReport({ fridge }: { fridge: FridgeSummary }) {
       </p>
       {analysis.excursions.length > 0 && (
         <div className="mt-2">
-          <ExcursionTable excursions={analysis.excursions} withYear />
+          <ExcursionList
+            excursions={analysis.excursions}
+            label={`Times above ${fridge.limitC}°C`}
+            withYear
+          />
         </div>
       )}
       {analysis.gaps.length > 0 && (
@@ -83,32 +87,34 @@ export function ReportPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
-        <h1 className="text-2xl font-bold tracking-tight">Inspector report</h1>
-        <button onClick={() => window.print()} className={secondaryButtonClass}>
-          Print or save as PDF
-        </button>
-      </div>
-      <div className="flex flex-wrap items-end gap-3 print:hidden">
-        {data && (
-          <PeriodPicker key={`${data.period.from}-${data.period.to}`} period={data.period} />
-        )}
-        <label className={`${labelClass} w-full sm:w-56`}>
-          Branch
-          <select
-            value={branch}
-            onChange={(event) => chooseBranch(event.target.value)}
-            className={`${selectClass} w-full font-medium`}
-          >
-            <option value="">All branches</option>
-            {branches.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <header className="space-y-3 print:hidden">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Inspector report</h1>
+          {data && (
+            <PeriodPicker key={`${data.period.from}-${data.period.to}`} period={data.period} />
+          )}
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className={`${labelClass} min-w-0 flex-1 sm:max-w-56`}>
+            Branch
+            <select
+              value={branch}
+              onChange={(event) => chooseBranch(event.target.value)}
+              className={`${selectClass} w-full font-medium`}
+            >
+              <option value="">All branches</option>
+              {branches.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button onClick={() => window.print()} className={primaryButtonClass}>
+            Print or save as PDF
+          </button>
+        </div>
+      </header>
 
       {error && <ErrorMessage message={error.message} />}
       {!data && !error && <Loading />}
@@ -123,8 +129,8 @@ export function ReportPage() {
             <p className="text-sm text-slate-600">
               {formatDate(data.period.from, { withYear: true })} to{' '}
               {formatDate(data.period.to, { withYear: true })}
-              {branch && ` · ${branch}`}. “Went above” is the first reading above the limit, “Back
-              under” the first reading at or under it again.
+              {branch && ` · ${branch}`}. Each time runs from the first reading above the limit to
+              the first reading at or under it again.
             </p>
           </header>
           {[...byBranch].map(([branchName, fridges]) => (

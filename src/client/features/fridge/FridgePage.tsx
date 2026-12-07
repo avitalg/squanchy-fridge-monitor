@@ -8,7 +8,7 @@ import {
 } from '../../../shared/format.ts';
 import { BRIEF_EXCURSION_MINUTES, GAP_MINUTES } from '../../../server/domain/config.ts';
 import { panelClass, textLinkClass } from '../../components/controls.ts';
-import { ExcursionTable, ExcursionTag } from '../../components/ExcursionTable.tsx';
+import { ExcursionList, ExcursionTag } from '../../components/ExcursionList.tsx';
 import { GapList } from '../../components/GapList.tsx';
 import { InfoButton } from '../../components/InfoButton.tsx';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
@@ -91,25 +91,27 @@ export function FridgePage() {
       <Link to="/" className={`text-sm ${textLinkClass}`}>
         ← All fridges
       </Link>
-      <header className={`${panelClass} flex flex-wrap items-start justify-between gap-4`}>
-        <div>
-          <p className="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
-            {fridge.branch}
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">{fridge.name}</h1>
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
-            <StatusBadge status={analysis.status} />
-            {describeProblem(analysis, fridge.limitC)}
-          </p>
+      <header className={panelClass}>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
+              {fridge.branch}
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight">{fridge.name}</h1>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-3xl leading-none font-semibold tracking-tight tabular-nums">
+              {formatTemp(analysis.latest?.tempC ?? null)}
+            </p>
+            {analysis.latest && (
+              <p className="mt-1.5 text-xs text-slate-500">{formatDateTime(analysis.latest.ts)}</p>
+            )}
+          </div>
         </div>
-        <div className="rounded-2xl bg-slate-50 px-4 py-3 text-right">
-          <p className="text-3xl font-semibold tracking-tight tabular-nums">
-            {formatTemp(analysis.latest?.tempC ?? null)}
-          </p>
-          {analysis.latest && (
-            <p className="mt-1 text-xs text-slate-500">{formatDateTime(analysis.latest.ts)}</p>
-          )}
-        </div>
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+          <StatusBadge status={analysis.status} />
+          {describeProblem(analysis, fridge.limitC)}
+        </p>
       </header>
 
       <PeriodPicker key={`${data.period?.from}-${data.period?.to}`} period={data.period} />
@@ -163,7 +165,10 @@ export function FridgePage() {
         {analysis.excursions.length === 0 ? (
           <AllClear>Never above {fridge.limitC}°C in these dates</AllClear>
         ) : (
-          <ExcursionTable excursions={analysis.excursions} />
+          <ExcursionList
+            excursions={analysis.excursions}
+            label={`Times above ${fridge.limitC}°C`}
+          />
         )}
       </Section>
 

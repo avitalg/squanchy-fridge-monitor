@@ -13,9 +13,18 @@ interface Props {
   submitLabel: string;
   onSubmit: (values: FridgeFormValues) => Promise<void>;
   onCancel?: () => void;
+  /** Only when editing: deleting lives here, not on every row. */
+  onDelete?: () => Promise<void>;
 }
 
-export function FridgeForm({ initial, branches, submitLabel, onSubmit, onCancel }: Props) {
+export function FridgeForm({
+  initial,
+  branches,
+  submitLabel,
+  onSubmit,
+  onCancel,
+  onDelete,
+}: Props) {
   const [values, setValues] = useState<FridgeFormValues>(
     initial ?? { branch: '', name: '', limitC: 5 },
   );
@@ -79,6 +88,15 @@ export function FridgeForm({ initial, branches, submitLabel, onSubmit, onCancel 
           </button>
         )}
       </div>
+      {onDelete && (
+        <button
+          type="button"
+          onClick={() => onDelete().catch((caught: Error) => setError(caught.message))}
+          className="justify-self-start rounded-lg px-2 py-1 text-sm font-medium text-red-700 hover:bg-red-50 sm:col-span-4"
+        >
+          Delete this fridge
+        </button>
+      )}
       {error && <p className="text-sm text-red-700 sm:col-span-4">{error}</p>}
     </form>
   );

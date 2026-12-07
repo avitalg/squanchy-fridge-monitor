@@ -1,11 +1,16 @@
 import { type FormEvent, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Period } from '../../shared/types.ts';
-import { fieldClass, labelClass, primaryButtonClass } from './controls.ts';
+import { formatDate } from '../../shared/format.ts';
+import { fieldClass, labelClass, primaryButtonClass, secondaryButtonClass } from './controls.ts';
 
-/** From/to days, kept in the URL (`?from=…&to=…`) so a page can be bookmarked or shared. */
+/**
+ * The dates on one line, with the inputs one tap away: Summer rarely changes them.
+ * Kept in the URL (`?from=…&to=…`) so a page can be bookmarked or shared.
+ */
 export function PeriodPicker({ period }: { period: Period | null }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [isOpen, setIsOpen] = useState(false);
   const [from, setFrom] = useState(period?.from ?? '');
   const [to, setTo] = useState(period?.to ?? '');
 
@@ -15,7 +20,27 @@ export function PeriodPicker({ period }: { period: Period | null }) {
     next.set('from', from);
     next.set('to', to);
     setSearchParams(next);
+    setIsOpen(false);
   };
+
+  if (!isOpen) {
+    return (
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700 print:hidden">
+        {period && (
+          <span className="font-medium">
+            {formatDate(period.from)} – {formatDate(period.to)}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className="rounded-lg px-1.5 py-0.5 font-medium text-sky-700 hover:bg-sky-50"
+        >
+          {period ? 'Change dates' : 'Choose dates'}
+        </button>
+      </p>
+    );
+  }
 
   return (
     <form onSubmit={apply} className="flex flex-wrap items-end gap-3 print:hidden">
@@ -42,6 +67,9 @@ export function PeriodPicker({ period }: { period: Period | null }) {
         />
       </label>
       <button className={primaryButtonClass}>Show</button>
+      <button type="button" onClick={() => setIsOpen(false)} className={secondaryButtonClass}>
+        Cancel
+      </button>
     </form>
   );
 }
