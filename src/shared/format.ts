@@ -59,7 +59,21 @@ export function describeProblem(analysis: Analysis, limitC: number): string {
     if (longestGap !== null) {
       return `No data for ${formatDuration(longestGap.minutes)} from ${formatDateTime(longestGap.start)}`;
     }
-    return `${analysis.errorReadings} error readings`;
+    return analysis.errorReadings === 1
+      ? '1 error reading'
+      : `${analysis.errorReadings} error readings`;
   }
   return 'All good';
+}
+
+/** The trend is rounded to 0.1°C, so 0 means flat, not "rising by nothing". */
+export function describeTrend(trendCPerDay: number | null): string | null {
+  if (trendCPerDay === null) {
+    return null;
+  }
+  if (trendCPerDay === 0) {
+    return 'Steady over the last day';
+  }
+  const direction = trendCPerDay > 0 ? 'Warming' : 'Cooling';
+  return `${direction} ${Math.abs(trendCPerDay)}°C a day over the last day`;
 }

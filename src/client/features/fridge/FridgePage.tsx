@@ -1,6 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
-import { describeProblem, formatDateTime, formatTemp } from '../../../shared/format.ts';
+import {
+  describeProblem,
+  describeTrend,
+  formatDateTime,
+  formatTemp,
+} from '../../../shared/format.ts';
 import { panelClass, textLinkClass } from '../../components/controls.ts';
 import { ExcursionTable } from '../../components/ExcursionTable.tsx';
 import { GapList } from '../../components/GapList.tsx';
@@ -36,6 +41,7 @@ export function FridgePage() {
 
   const { fridge, analysis, readings } = data;
   const sustained = analysis.excursions.filter((excursion) => !excursion.brief);
+  const trend = describeTrend(analysis.trendCPerDay);
   return (
     <div className="space-y-4">
       <Link to="/" className={`text-sm ${textLinkClass}`}>
@@ -88,6 +94,7 @@ export function FridgePage() {
                 No data
               </span>
             </p>
+            {trend !== null && <p className="mt-3 text-sm text-slate-700">{trend}.</p>}
           </>
         )}
       </Section>
@@ -110,16 +117,11 @@ export function FridgePage() {
             <GapList gaps={analysis.gaps} />
             {analysis.errorReadings > 0 && (
               <p className="mt-1 text-sm">
-                The logger wrote an error instead of a temperature {analysis.errorReadings} times.
+                The logger wrote an error instead of a temperature{' '}
+                {analysis.errorReadings === 1 ? 'once' : `${analysis.errorReadings} times`}.
               </p>
             )}
           </>
-        )}
-        {analysis.trendCPerDay !== null && (
-          <p className="mt-2 text-sm text-slate-600">
-            Trend over the last day: {analysis.trendCPerDay > 0 ? '+' : ''}
-            {analysis.trendCPerDay}°C a day.
-          </p>
         )}
       </Section>
 
