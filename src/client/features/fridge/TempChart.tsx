@@ -24,7 +24,11 @@ interface Props {
 
 /** Temperature over time, with the limit line, excursions shaded red and gaps shaded grey. */
 export function TempChart({ readings, analysis, limitC }: Props) {
+  const firstMs = toMs(readings[0]?.ts ?? '1970-01-01T00:00:00');
   const lastMs = toMs(readings.at(-1)?.ts ?? '1970-01-01T00:00:00');
+  // Over two days or less, show hours on the axis; otherwise days.
+  const formatTick = (ms: number): string =>
+    lastMs - firstMs <= 2 * 86_400_000 ? fromMs(ms).slice(11, 16) : formatDate(fromMs(ms));
   const points = [
     ...readings.map((reading) => ({ x: toMs(reading.ts), tempC: reading.tempC })),
     // A missing point breaks the line, so a gap is not drawn as a straight line.
@@ -45,7 +49,7 @@ export function TempChart({ readings, analysis, limitC }: Props) {
             type="number"
             scale="time"
             domain={['dataMin', 'dataMax']}
-            tickFormatter={(ms: number) => formatDate(fromMs(ms))}
+            tickFormatter={formatTick}
             minTickGap={24}
             fontSize={12}
           />

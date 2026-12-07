@@ -49,7 +49,10 @@ export function UploadPage() {
     );
 
   const previews = result?.files ?? [];
-  const totalNew = previews.reduce((sum, preview) => sum + preview.newReadingCount, 0);
+  // Files without a logger are not saved, so their readings don't count.
+  const totalNew = previews
+    .filter((preview) => preview.loggerId !== null)
+    .reduce((sum, preview) => sum + preview.newReadingCount, 0);
   const totalSaved = previews.reduce((sum, preview) => sum + preview.savedCount, 0);
   const withProblems = previews.filter((preview) => preview.problems.length > 0).length;
   const loggerIds = settings.data?.loggers.map((logger) => logger.id) ?? [];

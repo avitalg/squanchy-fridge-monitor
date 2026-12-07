@@ -33,9 +33,9 @@ export function ExcursionTable({
         <thead className="text-xs uppercase text-slate-500">
           <tr>
             <th className="py-1 pr-3 font-medium">Went above</th>
-            <th className="py-1 pr-3 font-medium">Back under</th>
             <th className="py-1 pr-3 font-medium">For</th>
             <th className="py-1 pr-3 font-medium">Peak</th>
+            <th className="py-1 pr-3 font-medium">Back under</th>
             <th className="py-1 font-medium">Note</th>
           </tr>
         </thead>
@@ -48,11 +48,11 @@ export function ExcursionTable({
               <td className="py-1.5 pr-3 whitespace-nowrap">
                 {formatDateTime(excursion.start, { withYear })}
               </td>
+              <td className="py-1.5 pr-3 whitespace-nowrap font-medium">{duration(excursion)}</td>
+              <td className="py-1.5 pr-3 whitespace-nowrap">{formatTemp(excursion.peakC)}</td>
               <td className="py-1.5 pr-3 whitespace-nowrap">
                 {excursion.end === null ? '—' : formatDateTime(excursion.end, { withYear })}
               </td>
-              <td className="py-1.5 pr-3 whitespace-nowrap font-medium">{duration(excursion)}</td>
-              <td className="py-1.5 pr-3 whitespace-nowrap">{formatTemp(excursion.peakC)}</td>
               <td className="py-1.5 text-xs">{note(excursion)}</td>
             </tr>
           ))}

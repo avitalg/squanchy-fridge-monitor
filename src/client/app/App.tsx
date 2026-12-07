@@ -1,9 +1,15 @@
+import { lazy, Suspense } from 'react';
 import { NavLink, Route, Routes } from 'react-router';
-import { FridgePage } from '../features/fridge/FridgePage.tsx';
+import { Loading } from '../components/PageState.tsx';
 import { OverviewPage } from '../features/overview/OverviewPage.tsx';
 import { ReportPage } from '../features/report/ReportPage.tsx';
 import { SettingsPage } from '../features/settings/SettingsPage.tsx';
 import { UploadPage } from '../features/upload/UploadPage.tsx';
+
+// The chart library is the biggest part of the bundle: load it only on the fridge page.
+const FridgePage = lazy(() =>
+  import('../features/fridge/FridgePage.tsx').then((module) => ({ default: module.FridgePage })),
+);
 
 const LINKS = [
   { to: '/', label: 'Fridges' },
@@ -38,14 +44,16 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-4 md:py-6">
-        <Routes>
-          <Route path="/" element={<OverviewPage />} />
-          <Route path="/upload" element={<UploadPage />} />
-          <Route path="/fridges/:id" element={<FridgePage />} />
-          <Route path="/report" element={<ReportPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route path="/" element={<OverviewPage />} />
+            <Route path="/upload" element={<UploadPage />} />
+            <Route path="/fridges/:id" element={<FridgePage />} />
+            <Route path="/report" element={<ReportPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
