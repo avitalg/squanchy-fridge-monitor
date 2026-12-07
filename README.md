@@ -2,26 +2,32 @@
 
 Upload the weekly temperature logger files from all 12 branches and see, in one place and on a phone, which fridges are fine and which are not. It also answers the Ministry of Health inspector's question: _"When did this fridge go above 5°C, and for how long?"_
 
-## Run it
+## Install it locally
 
 You need **Node.js 22.18 or newer** (Node 24 recommended). Nothing else: the database is SQLite built into Node, and there are no accounts or paid services.
 
-```bash
-npm install
-npm start
-```
+1. Install dependencies:
 
-Open http://localhost:3000. The server also prints an address like `http://10.0.0.17:3000`: open that on a phone on the same Wi-Fi.
+   ```bash
+   npm install
+   ```
+
+2. Start the API and the page. They run as two processes:
+
+   ```bash
+   npm run dev
+   ```
+
+   - API: http://localhost:3000
+   - Page, with hot reload: http://localhost:5173
+
+   The page calls `/api` on its own port. Vite forwards those calls to the API, so you only open the page.
+
+3. Open http://localhost:5173.
 
 The first run creates `data/fridges.db` with Summer's 12 branches, their fridges and their loggers already set up.
 
-### Or with Docker
-
-```bash
-docker compose up --build
-```
-
-Then open http://localhost:3000. Data is kept in a Docker volume. To reach it from a phone, use your laptop's Wi-Fi address with port 3000.
+To start over, stop the app and delete `data/fridges.db`.
 
 ## Try it with the sample week
 
@@ -48,7 +54,6 @@ To regenerate the files: `npm run sample-data`.
 ## Develop
 
 ```bash
-npm run dev        # server with reload on :3000, client with hot reload on :5173
 npm test           # all tests (Vitest)
 npm run lint       # ESLint + Prettier check
 npm run typecheck  # TypeScript
@@ -58,8 +63,6 @@ npm run typecheck  # TypeScript
 | --------- | ----------------- |
 | `PORT`    | `3000`            |
 | `DB_PATH` | `data/fridges.db` |
-
-To start over, stop the app and delete `data/fridges.db`.
 
 ## Where things are
 

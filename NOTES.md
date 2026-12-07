@@ -18,7 +18,8 @@
 - **Readings from a logger that isn't in a fridge yet are kept,** with a warning. They show up as soon as it's assigned in Settings.
 - **The overview shows the last 7 days of data, not of the calendar.** Uploads are weekly, so "today" would show grey between uploads.
 - **The inspector report** is a print-friendly page ("Print or save as PDF"), not a generated PDF: no extra library, and it works from a phone.
-- **Small stack:** one `package.json`, Node runs TypeScript directly, SQLite built into Node, Tailwind for mobile-first styling, Recharts for the chart. No ORM, state library or UI kit.
+- **Small stack:** one `package.json`, Node runs TypeScript directly, SQLite built into Node, Tailwind for mobile-first styling, Recharts for the chart. No ORM, global state store or UI kit.
+- **Client data goes through TanStack Query** (compared with our own hook, React Router loaders and SWR in PLAN.md, "Client data"). Going back to the overview is instant. The phone refreshes when Summer comes back to the tab, which matters when she uploads from the laptop. After any save, every screen loads again, because an upload or a settings change can change any fridge's colour. Filters, period and branch stay in the URL.
 
 ## What I'd ask Summer before this goes live
 
@@ -44,6 +45,7 @@
   - It planned **plain CSS with no UI kit**. I asked it to check for a better way, and it switched to Tailwind (mobile-first by default, nothing extra to maintain). See commit `e82d0aa` and the Styling row in PLAN.md.
   - Its **first folder structure** was flat (`db.ts` with every query, one `app.ts` with every route, one big API test file). I asked it to research backend and frontend structure, and it moved to feature folders before writing the routes. See commits `22070d0` and `dac6e7d`, with sources at the end of PLAN.md.
   - I asked it to confirm that **units and dates are normalized** to one form. That became the "Normalization" section of SPEC.md (§4a).
+  - I asked it to **research client data management**. It compared its own `useApi` hook with React Router loaders, SWR and TanStack Query, and moved to TanStack Query. The research also showed a real bug in the old hook: a failed settings save (unit, delete) was never shown.
   - On **file format**, it offered `.xlsx` support; I kept CSV/TXT only and made it an open question for Summer instead.
 - **A bug it made and caught:** the upload page's Save button counted readings from a file with no logger, even though that file isn't saved. It was found by running the real app in a browser, not by the tests. Fixed in commit `c1f5e04`.
 
