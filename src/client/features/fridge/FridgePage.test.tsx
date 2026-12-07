@@ -114,4 +114,57 @@ describe('FridgePage', () => {
     expect(screen.queryByText(/0°C a day/)).not.toBeInTheDocument();
     expect(screen.queryByText(/1 times/)).not.toBeInTheDocument();
   });
+
+  it('names each section plainly and explains long, short, gaps and errors', async () => {
+    const base = page(1, 'Walk-in');
+    const excursion = {
+      end: '2026-09-16T05:00:00',
+      endReason: 'recovered' as const,
+      peakC: 8,
+    };
+    vi.mocked(api.fridge).mockResolvedValue({
+      ...base,
+      analysis: {
+        ...base.analysis,
+        status: 'red',
+        excursions: [
+          { ...excursion, start: '2026-09-16T01:00:00', durationMinutes: 240, brief: false },
+          { ...excursion, start: '2026-09-17T06:00:00', durationMinutes: 15, brief: true },
+        ],
+        gaps: [{ start: '2026-09-18T06:15:00', end: '2026-09-18T08:30:00', minutes: 135 }],
+        errorReadings: 2,
+      },
+    });
+
+    renderAt('/fridges/1');
+
+    expect(await screen.findByRole('heading', { name: 'Times above 5°C' })).toBeInTheDocument();
+    expect(screen.getByText(/Long: over 30 minutes\. Turns the fridge red\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Short: 30 minutes or less, like a door opening\./),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Type' })).toBeInTheDocument();
+    expect(screen.getByText('Long')).toBeInTheDocument();
+    expect(screen.getByText('Short')).toBeInTheDocument();
+    expect(screen.queryByText(/1 long, 1 short/)).not.toBeInTheDocument();
+
+    expect(screen.getByRole('heading', { name: 'Missing readings' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'A gap is more than 60 minutes without a reading. An error is a reading the logger wrote as ERR. Either one turns the fridge amber.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Loggers in this fridge' })).toBeInTheDocument();
+  });
+
+  it('says plainly when nothing went above the limit and nothing is missing', async () => {
+    vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+
+    renderAt('/fridges/1');
+
+    expect(await screen.findByText('Never above 5°C in these dates.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Nothing missing: a reading at least every 60 minutes, and no errors.'),
+    ).toBeInTheDocument();
+  });
 });
