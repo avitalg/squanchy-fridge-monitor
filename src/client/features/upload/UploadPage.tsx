@@ -142,7 +142,9 @@ export function UploadPage() {
                 check. Nothing is saved until you press Save.
                 {totalNew === 0 && !isBusy && (
                   <span className="mt-1 block font-medium text-slate-800">
-                    Nothing new to save: these readings are already saved.
+                    {previews.some((preview) => preview.differentCount > 0)
+                      ? 'Nothing new to save: check the files marked below.'
+                      : 'Nothing new to save: these readings are already saved.'}
                   </span>
                 )}
               </p>

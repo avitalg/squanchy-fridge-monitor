@@ -113,7 +113,7 @@ export function OverviewPage() {
             aria-label="Branch"
             value={branch}
             onChange={(event) => setFilter('branch', event.target.value)}
-            className={`${selectClass} ml-auto py-1.5 pr-9 font-medium`}
+            className={`${selectClass} ml-auto py-1.5 font-medium`}
           >
             <option value="">All branches</option>
             {data.branches.map((group) => (

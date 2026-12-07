@@ -127,6 +127,8 @@ export interface FilePreview {
   problems: string[];
   /** The unit the values look like, when it is not the one used. The preview offers to switch. */
   suggestedUnit: Unit | null;
+  /** Readings at times already saved for this logger, but with another value. */
+  differentCount: number;
 }
 
 export interface UploadResult {

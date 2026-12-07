@@ -16,9 +16,9 @@ interface Props {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex justify-between gap-3 py-1">
+    <div className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-x-3 py-1.5">
       <dt className="text-slate-500">{label}</dt>
-      <dd className="text-right font-medium">{children}</dd>
+      <dd className="min-w-0 font-medium wrap-break-word">{children}</dd>
     </div>
   );
 }
@@ -35,7 +35,11 @@ export function FilePreviewCard({
   let readings: React.ReactNode = `${preview.readingCount} readings · ${preview.newReadingCount} new`;
   if (saved) {
     readings = `${preview.savedCount} saved`;
-  } else if (preview.readingCount > 0 && preview.newReadingCount === 0) {
+  } else if (
+    preview.readingCount > 0 &&
+    preview.newReadingCount === 0 &&
+    preview.differentCount === 0
+  ) {
     readings = (
       <>
         {preview.readingCount} readings · <span className="text-emerald-700">Already saved</span>
@@ -61,7 +65,7 @@ export function FilePreviewCard({
                 id={selectId}
                 value={pickedLoggerId ?? ''}
                 onChange={(event) => onPickLogger(event.target.value)}
-                className={`${selectClass} ${pickedLoggerId ? '' : 'border-amber-400 bg-amber-50'}`}
+                className={`${selectClass} w-full ${pickedLoggerId ? '' : 'border-amber-400 bg-amber-50'}`}
               >
                 <option value="" disabled>
                   Choose…
@@ -76,9 +80,17 @@ export function FilePreviewCard({
           )}
         </Row>
         <Row label="Fridge">
-          {preview.fridges.length === 0
-            ? '—'
-            : preview.fridges.map((fridge) => `${fridge.branch} · ${fridge.name}`).join(', ')}
+          {preview.fridges.length === 0 ? (
+            '—'
+          ) : (
+            <span className="block">
+              {preview.fridges.map((fridge) => (
+                <span key={fridge.id} className="block">
+                  {fridge.branch} · {fridge.name}
+                </span>
+              ))}
+            </span>
+          )}
         </Row>
         <Row label="Unit">
           <span>°{preview.unit}</span>

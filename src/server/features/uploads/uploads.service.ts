@@ -10,7 +10,7 @@ import type { Db } from '../../db.ts';
 import { analyze } from '../../domain/analyze.ts';
 import { DEFAULT_LIMIT_C } from '../../domain/config.ts';
 import { findLoggerId, parseLoggerFile, toCelsius } from '../../domain/parseLoggerFile.ts';
-import { insertReadings, storedTimestamps } from '../readings/readings.repository.ts';
+import { insertReadings, storedReadings } from '../readings/readings.repository.ts';
 import { ensureLogger, fridgesOfLogger, getLogger } from '../settings/loggers.repository.ts';
 
 const MAX_GAPS_LISTED = 3;
@@ -51,8 +51,14 @@ function processFile(db: Db, file: UploadFileInput, save: boolean): FilePreview 
   const last = readings.at(-1)?.ts ?? null;
   const hasRange = loggerId !== null && first !== null && last !== null;
   const fridges = hasRange ? fridgesOfLogger(db, loggerId, first, last) : [];
-  const stored = hasRange ? storedTimestamps(db, loggerId, first, last) : new Set<string>();
+  const stored = hasRange
+    ? storedReadings(db, loggerId, first, last)
+    : new Map<string, number | null>();
   const newReadingCount = readings.filter((reading) => !stored.has(reading.ts)).length;
+  // Same time, another value: most likely the wrong logger. Saved readings are never replaced.
+  const differentCount = readings.filter(
+    (reading) => stored.has(reading.ts) && stored.get(reading.ts) !== reading.tempC,
+  ).length;
 
   let savedCount = 0;
   if (save && loggerId !== null && readings.length > 0) {
@@ -87,6 +93,15 @@ function processFile(db: Db, file: UploadFileInput, save: boolean): FilePreview 
   if (suggestedUnit !== null) {
     problems.push(`Values look like °${suggestedUnit}, but this logger is set to °${unit}`);
   }
+  if (differentCount === 1) {
+    problems.push(
+      `1 reading differs from the one already saved for ${loggerId} at that time: is this the right logger?`,
+    );
+  } else if (differentCount > 1) {
+    problems.push(
+      `${differentCount} readings differ from the ones already saved for ${loggerId} at the same times: is this the right logger?`,
+    );
+  }
   if (loggerId === null) {
     problems.push('Logger not found in the file: choose one');
   } else if (readings.length > 0 && fridges.length === 0) {
@@ -108,6 +123,7 @@ function processFile(db: Db, file: UploadFileInput, save: boolean): FilePreview 
     last,
     problems,
     suggestedUnit,
+    differentCount,
   };
 }
 

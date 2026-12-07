@@ -19,16 +19,17 @@ export function insertReadings(db: Db, loggerId: string, readings: Reading[]): n
   });
 }
 
-export function storedTimestamps(
+/** The logger's saved temperatures by time, between `first` and `last`. */
+export function storedReadings(
   db: Db,
   loggerId: string,
   first: string,
   last: string,
-): Set<string> {
+): Map<string, number | null> {
   const rows = db
-    .prepare('SELECT ts FROM readings WHERE logger_id = ? AND ts BETWEEN ? AND ?')
-    .all(loggerId, first, last) as { ts: string }[];
-  return new Set(rows.map((row) => row.ts));
+    .prepare('SELECT ts, temp_c AS tempC FROM readings WHERE logger_id = ? AND ts BETWEEN ? AND ?')
+    .all(loggerId, first, last) as unknown as Reading[];
+  return new Map(rows.map((row) => [row.ts, row.tempC]));
 }
 
 /** A fridge's readings in [from, to), from whichever logger was in it at the time. */
