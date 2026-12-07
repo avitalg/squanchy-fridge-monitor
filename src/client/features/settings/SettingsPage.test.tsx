@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { SettingsData } from '../../../shared/types.ts';
 import { api } from '../../lib/api.ts';
@@ -7,7 +7,7 @@ import { renderWithClient } from '../../test/render.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
 
 vi.mock('../../lib/api.ts', () => ({
-  api: { settings: vi.fn(), saveLogger: vi.fn(), deleteFridge: vi.fn() },
+  api: { settings: vi.fn(), deleteFridge: vi.fn() },
 }));
 
 const settings = (unit: 'C' | 'F'): SettingsData => ({
@@ -16,28 +16,16 @@ const settings = (unit: 'C' | 'F'): SettingsData => ({
 });
 
 describe('SettingsPage', () => {
-  it('saves a logger unit and loads the settings again', async () => {
-    const user = userEvent.setup();
-    vi.mocked(api.settings).mockResolvedValueOnce(settings('C')).mockResolvedValue(settings('F'));
-    vi.mocked(api.saveLogger).mockResolvedValue(undefined);
-    renderWithClient(<SettingsPage />);
-
-    await user.selectOptions(await screen.findByLabelText('Unit for TL-0231'), 'F');
-
-    expect(api.saveLogger).toHaveBeenCalledWith('TL-0231', 'F');
-    expect(await screen.findByDisplayValue('°F')).toBeInTheDocument();
-    await waitFor(() => expect(api.settings).toHaveBeenCalledTimes(2));
-  });
-
-  it('says so when a save fails', async () => {
-    const user = userEvent.setup();
+  it('is only about fridges: no logger units, no logger moves', async () => {
     vi.mocked(api.settings).mockResolvedValue(settings('C'));
-    vi.mocked(api.saveLogger).mockRejectedValue(new Error('Logger not found'));
     renderWithClient(<SettingsPage />);
 
-    await user.selectOptions(await screen.findByLabelText('Unit for TL-0231'), 'F');
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Logger not found');
+    expect(await screen.findByRole('heading', { name: 'Fridges' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Unit for TL-0231')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Loggers' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Put a logger in a fridge' }),
+    ).not.toBeInTheDocument();
   });
 
   it('keeps Delete inside the edit form, not on every row', async () => {

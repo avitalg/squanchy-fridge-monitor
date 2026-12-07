@@ -8,7 +8,7 @@ import { renderWithClient } from '../../test/render.tsx';
 import { FridgePage } from './FridgePage.tsx';
 
 vi.mock('./TempChart.tsx', () => ({ TempChart: () => <div /> }));
-vi.mock('../../lib/api.ts', () => ({ api: { fridge: vi.fn() } }));
+vi.mock('../../lib/api.ts', () => ({ api: { fridge: vi.fn(), assignLogger: vi.fn() } }));
 
 const page = (id: number, name: string): FridgePageData => ({
   fridge: { id, branch: 'Jerusalem', name, limitC: 5, loggerId: 'TL-0512' },
@@ -173,5 +173,44 @@ describe('FridgePage', () => {
     expect(await screen.findByText('Never above 5°C in these dates')).toBeInTheDocument();
     expect(screen.getByText('Nothing missing in these dates')).toBeInTheDocument();
     expect(screen.getByText('No logger yet')).toBeInTheDocument();
+  });
+
+  it('moves a logger into this fridge from its Logger section', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+    vi.mocked(api.assignLogger).mockResolvedValue({
+      id: 9,
+      loggerId: 'TL-0999',
+      fridgeId: 1,
+      start: '2026-09-21T08:00:00',
+      end: null,
+    });
+    renderAt('/fridges/1');
+
+    await user.click(await screen.findByRole('button', { name: 'Change logger' }));
+    await user.type(screen.getByLabelText('Logger'), 'tl-0999');
+    await user.clear(screen.getByLabelText('From'));
+    await user.type(screen.getByLabelText('From'), '2026-09-21T08:00');
+    await user.click(screen.getByRole('button', { name: 'Put in this fridge' }));
+
+    expect(api.assignLogger).toHaveBeenCalledWith('tl-0999', 1, '2026-09-21T08:00');
+    expect(await screen.findByRole('button', { name: 'Change logger' })).toBeInTheDocument();
+  });
+
+  it('says why a move was refused', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+    vi.mocked(api.assignLogger).mockRejectedValue(
+      new Error('This move must come after Thu 17/09/2026 06:00'),
+    );
+    renderAt('/fridges/1');
+
+    await user.click(await screen.findByRole('button', { name: 'Change logger' }));
+    await user.type(screen.getByLabelText('Logger'), 'TL-0999');
+    await user.click(screen.getByRole('button', { name: 'Put in this fridge' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This move must come after Thu 17/09/2026 06:00',
+    );
   });
 });

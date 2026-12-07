@@ -85,9 +85,14 @@ describe('uploads', () => {
   it('warns when the values look like the wrong unit', async () => {
     const content = csv([['2026-09-14 06:00', 38.3]]);
     const preview = (await api.upload([{ name: 'TL-0231.csv', content }], true)).files[0];
-    expect(preview.problems).toContain(
-      'Values look like °F but the logger is set to °C: check its unit in Settings',
-    );
+    expect(preview.problems).toContain('Values look like °F, but this logger is set to °C');
+    expect(preview.suggestedUnit).toBe('F');
+  });
+
+  it('suggests no unit when the values fit the one in use', async () => {
+    const content = csv([['2026-09-14 06:00', 3.8]]);
+    const preview = (await api.upload([{ name: 'TL-0512.csv', content }], true)).files[0];
+    expect(preview.suggestedUnit).toBeNull();
   });
 
   it('asks for the logger when the file does not say, and uses the one picked', async () => {
@@ -109,7 +114,7 @@ describe('uploads', () => {
     expect(preview.savedCount).toBe(1);
     expect(preview.fridges).toEqual([]);
     expect(preview.problems).toContain(
-      'Logger TL-0999 is not in a fridge for these dates: assign it in Settings',
+      'Logger TL-0999 is not in a fridge for these dates: put it in one from the fridge page',
     );
   });
 
