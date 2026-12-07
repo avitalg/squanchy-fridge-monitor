@@ -45,23 +45,30 @@ export const TEL_AVIV_MOVE = {
   start: '2026-09-17T06:00:00',
 };
 
+function addSeededFridge(db: Db, fridge: SeedFridge, start: string): void {
+  const id = insertFridge(db, { branch: fridge.branch, name: fridge.name, limitC: 5 });
+  saveLogger(db, fridge.loggerId, fridge.unit ?? 'C');
+  assignLogger(db, fridge.loggerId, id, start);
+}
+
+function seedFridges(db: Db): void {
+  SEED_FRIDGES.forEach((fridge) => addSeededFridge(db, fridge, SEED_START));
+  addSeededFridge(
+    db,
+    {
+      branch: TEL_AVIV_MOVE.branch,
+      name: TEL_AVIV_MOVE.name,
+      loggerId: TEL_AVIV_MOVE.loggerId,
+    },
+    TEL_AVIV_MOVE.start,
+  );
+}
+
 /** Fills an empty database with Squanchy Bakery's fridges and loggers. */
 export function seedIfEmpty(db: Db): void {
   const { count } = db.prepare('SELECT COUNT(*) AS count FROM fridges').get() as { count: number };
   if (count > 0) {
     return;
   }
-  inTransaction(db, () => {
-    SEED_FRIDGES.forEach((fridge) => {
-      const id = insertFridge(db, { branch: fridge.branch, name: fridge.name, limitC: 5 });
-      saveLogger(db, fridge.loggerId, fridge.unit ?? 'C');
-      assignLogger(db, fridge.loggerId, id, SEED_START);
-    });
-    const displayId = insertFridge(db, {
-      branch: TEL_AVIV_MOVE.branch,
-      name: TEL_AVIV_MOVE.name,
-      limitC: 5,
-    });
-    assignLogger(db, TEL_AVIV_MOVE.loggerId, displayId, TEL_AVIV_MOVE.start);
-  });
+  inTransaction(db, () => seedFridges(db));
 }

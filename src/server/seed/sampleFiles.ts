@@ -55,33 +55,69 @@ const [isoDate, slashDate, dotDate] = [
   (ts: string) => `${ts.slice(8, 10)}.${ts.slice(5, 7)}.${ts.slice(0, 4)} ${time(ts)}`,
 ];
 
-function renderFile(loggerId: string, layout: Layout, points: Point[], unit: 'C' | 'F'): string {
-  const value = ({ tempC }: Point, decimalComma = false): string => {
-    if (tempC === null) {
-      return 'ERR';
-    }
-    const text = (unit === 'F' ? (tempC * 9) / 5 + 32 : tempC).toFixed(1);
-    return decimalComma ? text.replace('.', ',') : text;
-  };
+function formatTemp(tempC: number | null, unit: 'C' | 'F', decimalComma = false): string {
+  if (tempC === null) {
+    return 'ERR';
+  }
+  const text = (unit === 'F' ? (tempC * 9) / 5 + 32 : tempC).toFixed(1);
+  return decimalComma ? text.replace('.', ',') : text;
+}
+
+function standardLines(points: Point[], unit: 'C' | 'F'): string[] {
+  return [
+    'Time,Temp',
+    ...points.map((point) => `${isoDate(point.ts)},${formatTemp(point.tempC, unit)}`),
+  ];
+}
+
+function reversedLines(loggerId: string, points: Point[], unit: 'C' | 'F'): string[] {
+  return [
+    `Serial: ${loggerId}`,
+    'Temperature,Recorded at',
+    ...points.map((point) => `${formatTemp(point.tempC, unit)},${isoDate(point.ts)}`),
+  ];
+}
+
+function haifaLines(loggerId: string, points: Point[], unit: 'C' | 'F'): string[] {
+  return [
+    `Logger: ${loggerId}`,
+    'Date/Time;Value',
+    ...points.map(
+      (point) => `${slashDate(point.ts)} ${time(point.ts)};${formatTemp(point.tempC, unit)}`,
+    ),
+  ];
+}
+
+function europeanLines(points: Point[], unit: 'C' | 'F'): string[] {
+  return [
+    'Time\tTemp °C',
+    ...points.map((point) => `${dotDate(point.ts)}\t${formatTemp(point.tempC, unit, true)}`),
+  ];
+}
+
+function splitLines(points: Point[], unit: 'C' | 'F'): string[] {
+  return [
+    'No.,Date,Time,Temp,Battery %',
+    ...points.map(
+      (point, index) =>
+        `${index + 1},${slashDate(point.ts)},${time(point.ts)},${formatTemp(point.tempC, unit)},87`,
+    ),
+  ];
+}
+
+function renderLines(loggerId: string, layout: Layout, points: Point[], unit: 'C' | 'F'): string[] {
   const lines: Record<Layout, () => string[]> = {
-    standard: () => ['Time,Temp', ...points.map((p) => `${isoDate(p.ts)},${value(p)}`)],
-    reversed: () => [
-      `Serial: ${loggerId}`,
-      'Temperature,Recorded at',
-      ...points.map((p) => `${value(p)},${isoDate(p.ts)}`),
-    ],
-    haifa: () => [
-      `Logger: ${loggerId}`,
-      'Date/Time;Value',
-      ...points.map((p) => `${slashDate(p.ts)} ${time(p.ts)};${value(p)}`),
-    ],
-    european: () => ['Time\tTemp °C', ...points.map((p) => `${dotDate(p.ts)}\t${value(p, true)}`)],
-    split: () => [
-      'No.,Date,Time,Temp,Battery %',
-      ...points.map((p, i) => `${i + 1},${slashDate(p.ts)},${time(p.ts)},${value(p)},87`),
-    ],
+    standard: () => standardLines(points, unit),
+    reversed: () => reversedLines(loggerId, points, unit),
+    haifa: () => haifaLines(loggerId, points, unit),
+    european: () => europeanLines(points, unit),
+    split: () => splitLines(points, unit),
   };
-  return `${lines[layout]().join('\n')}\n`;
+  return lines[layout]();
+}
+
+function renderFile(loggerId: string, layout: Layout, points: Point[], unit: 'C' | 'F'): string {
+  return `${renderLines(loggerId, layout, points, unit).join('\n')}\n`;
 }
 
 interface SampleLogger {
@@ -140,26 +176,28 @@ function haifaDairy(): SampleLogger {
   return { loggerId: 'TL-0231', fileName: 'haifa dairy.csv', layout: 'haifa', unit: 'F', points };
 }
 
+/** From the email: slowly warming past 5°C on Monday morning; fixed by 09:30. */
+const RISHON_CREAM_MONDAY: Record<string, number> = {
+  '2026-09-14T06:00:00': 4.6,
+  '2026-09-14T06:15:00': 5.4,
+  '2026-09-14T06:30:00': 6.3,
+  '2026-09-14T06:45:00': 7.1,
+  '2026-09-14T07:00:00': 7.4,
+  '2026-09-14T07:15:00': 7.6,
+  '2026-09-14T07:30:00': 7.8,
+  '2026-09-14T07:45:00': 7.9,
+  '2026-09-14T08:00:00': 7.9,
+  '2026-09-14T08:15:00': 7.7,
+  '2026-09-14T08:30:00': 7.0,
+  '2026-09-14T08:45:00': 6.2,
+  '2026-09-14T09:00:00': 5.6,
+  '2026-09-14T09:15:00': 5.1,
+  '2026-09-14T09:30:00': 4.6,
+};
+
 function rishonCreamCakes(): SampleLogger {
-  // From the email: slowly warming past 5°C on Monday morning; fixed by 09:30.
   const points = healthyWeek('TL-0388', 3.9);
-  setValues(points, {
-    '2026-09-14T06:00:00': 4.6,
-    '2026-09-14T06:15:00': 5.4,
-    '2026-09-14T06:30:00': 6.3,
-    '2026-09-14T06:45:00': 7.1,
-    '2026-09-14T07:00:00': 7.4,
-    '2026-09-14T07:15:00': 7.6,
-    '2026-09-14T07:30:00': 7.8,
-    '2026-09-14T07:45:00': 7.9,
-    '2026-09-14T08:00:00': 7.9,
-    '2026-09-14T08:15:00': 7.7,
-    '2026-09-14T08:30:00': 7.0,
-    '2026-09-14T08:45:00': 6.2,
-    '2026-09-14T09:00:00': 5.6,
-    '2026-09-14T09:15:00': 5.1,
-    '2026-09-14T09:30:00': 4.6,
-  });
+  setValues(points, RISHON_CREAM_MONDAY);
   return {
     loggerId: 'TL-0388',
     fileName: 'TL-0388_2026-09-14.csv',
@@ -230,9 +268,8 @@ function healthyLogger([loggerId, layout]: [string, Layout]): SampleLogger {
   return { loggerId, fileName, layout, points };
 }
 
-/** Eilat sends no file this week, so its fridge stays grey. */
-export function generateSampleFiles(): UploadFileInput[] {
-  const loggers = [
+function plantedLoggers(): SampleLogger[] {
+  return [
     jerusalemDairy(),
     telAvivLogger(),
     haifaDairy(),
@@ -243,8 +280,14 @@ export function generateSampleFiles(): UploadFileInput[] {
     holonDairy(),
     ...HEALTHY.map(healthyLogger),
   ];
-  return loggers.map((logger) => {
-    const content = renderFile(logger.loggerId, logger.layout, logger.points, logger.unit ?? 'C');
-    return { name: logger.fileName, content: logger.extraRows?.(content) ?? content };
-  });
+}
+
+function toUploadFile(logger: SampleLogger): UploadFileInput {
+  const content = renderFile(logger.loggerId, logger.layout, logger.points, logger.unit ?? 'C');
+  return { name: logger.fileName, content: logger.extraRows?.(content) ?? content };
+}
+
+/** Eilat sends no file this week, so its fridge stays grey. */
+export function generateSampleFiles(): UploadFileInput[] {
+  return plantedLoggers().map(toUploadFile);
 }

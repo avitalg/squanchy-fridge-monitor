@@ -24,50 +24,85 @@ function findGaps(readings: ValidReading[]): Gap[] {
   });
 }
 
-function findExcursions(readings: ValidReading[], limitC: number): Excursion[] {
-  const excursions: Excursion[] = [];
-  let open: { start: string; lastAbove: string; peakC: number } | null = null;
-
-  const close = (end: string | null, endReason: Excursion['endReason']): void => {
-    if (open === null) {
-      return;
-    }
-    const durationMinutes = minutesBetween(open.start, end ?? open.lastAbove);
-    const brief = endReason === 'recovered' && durationMinutes <= BRIEF_EXCURSION_MINUTES;
-    excursions.push({
-      start: open.start,
-      end,
-      endReason,
-      durationMinutes,
-      peakC: open.peakC,
-      brief,
-    });
-    open = null;
-  };
-
-  readings.forEach((reading, index) => {
-    const previous = readings[index - 1];
-    if (previous !== undefined && minutesBetween(previous.ts, reading.ts) > GAP_MINUTES) {
-      close(null, 'no-data');
-    }
-    if (reading.tempC <= limitC) {
-      close(reading.ts, 'recovered');
-      return;
-    }
-    if (open === null) {
-      open = { start: reading.ts, lastAbove: reading.ts, peakC: reading.tempC };
-    } else {
-      open.lastAbove = reading.ts;
-      open.peakC = Math.max(open.peakC, reading.tempC);
-    }
-  });
-  close(null, 'ongoing');
-
-  return excursions;
+interface OpenExcursion {
+  start: string;
+  lastAbove: string;
+  peakC: number;
 }
 
-/** Slope of the line of best fit over the last day of readings, in °C per day. */
-function findTrend(readings: ValidReading[]): number | null {
+interface ExcursionWalk {
+  open: OpenExcursion | null;
+  excursions: Excursion[];
+}
+
+function closed(
+  open: OpenExcursion,
+  end: string | null,
+  endReason: Excursion['endReason'],
+): Excursion {
+  const durationMinutes = minutesBetween(open.start, end ?? open.lastAbove);
+  return {
+    start: open.start,
+    end,
+    endReason,
+    durationMinutes,
+    peakC: open.peakC,
+    brief: endReason === 'recovered' && durationMinutes <= BRIEF_EXCURSION_MINUTES,
+  };
+}
+
+function finish(
+  walk: ExcursionWalk,
+  end: string | null,
+  endReason: Excursion['endReason'],
+): ExcursionWalk {
+  if (walk.open === null) {
+    return walk;
+  }
+  return { open: null, excursions: [...walk.excursions, closed(walk.open, end, endReason)] };
+}
+
+function raise(open: OpenExcursion | null, reading: ValidReading): OpenExcursion {
+  if (open === null) {
+    return { start: reading.ts, lastAbove: reading.ts, peakC: reading.tempC };
+  }
+  return { ...open, lastAbove: reading.ts, peakC: Math.max(open.peakC, reading.tempC) };
+}
+
+function afterGap(walk: ExcursionWalk, previous: ValidReading | undefined, reading: ValidReading) {
+  if (previous !== undefined && minutesBetween(previous.ts, reading.ts) > GAP_MINUTES) {
+    return finish(walk, null, 'no-data');
+  }
+  return walk;
+}
+
+function applyReading(
+  walk: ExcursionWalk,
+  reading: ValidReading,
+  previous: ValidReading | undefined,
+  limitC: number,
+): ExcursionWalk {
+  const current = afterGap(walk, previous, reading);
+  if (reading.tempC <= limitC) {
+    return finish(current, reading.ts, 'recovered');
+  }
+  return { ...current, open: raise(current.open, reading) };
+}
+
+function findExcursions(readings: ValidReading[], limitC: number): Excursion[] {
+  const walked = readings.reduce(
+    (walk, reading, index) => applyReading(walk, reading, readings[index - 1], limitC),
+    { open: null, excursions: [] } as ExcursionWalk,
+  );
+  return finish(walked, null, 'ongoing').excursions;
+}
+
+interface TrendPoint {
+  x: number;
+  y: number;
+}
+
+function trendPoints(readings: ValidReading[]): TrendPoint[] | null {
   const last = readings.at(-1);
   if (last === undefined) {
     return null;
@@ -76,16 +111,22 @@ function findTrend(readings: ValidReading[]): number | null {
   const points = readings
     .map((reading) => ({ x: toMinutes(reading.ts), y: reading.tempC }))
     .filter((point) => point.x >= windowStart);
-  if (points[points.length - 1].x - points[0].x < TREND_MIN_HOURS * 60) {
-    return null;
-  }
+  const span = points[points.length - 1].x - points[0].x;
+  return span < TREND_MIN_HOURS * 60 ? null : points;
+}
 
+function slopePerDay(points: TrendPoint[]): number {
   const meanX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
   const meanY = points.reduce((sum, point) => sum + point.y, 0) / points.length;
   const covariance = points.reduce((sum, point) => sum + (point.x - meanX) * (point.y - meanY), 0);
   const variance = points.reduce((sum, point) => sum + (point.x - meanX) ** 2, 0);
-  const perDay = (covariance / variance) * 24 * 60;
-  return Math.round(perDay * 10) / 10;
+  return Math.round((covariance / variance) * 24 * 60 * 10) / 10;
+}
+
+/** Slope of the line of best fit over the last day of readings, in °C per day. */
+function findTrend(readings: ValidReading[]): number | null {
+  const points = trendPoints(readings);
+  return points === null ? null : slopePerDay(points);
 }
 
 function statusOf(analysis: Omit<Analysis, 'status'>): Status {
