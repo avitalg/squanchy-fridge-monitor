@@ -36,7 +36,7 @@
 ## What's not done / with one more hour
 
 - **Not done:** users and login (anyone on the Wi-Fi can use it), alerts, `.xlsx` import, importing the old combined Excel sheet, a minimum temperature, time zones (a daylight-saving switch can add or hide one hour once a year), deleting a bad upload, correcting a past logger move, flagging silence at the _start_ of a period (only the end is checked).
-- **Docker:** the Dockerfile and compose file are written but weren't tested here (Docker wasn't running on my machine). `npm start` is tested.
+- **Docker:** tested by building the image, uploading the sample week and restarting the container; the overview matched the README table and the data survived the restart.
 - **With one more hour:** a "delete this upload" button; Playwright end-to-end tests for upload → overview → report; showing the warming trend in the inspector report too; a per-branch limit default.
 
 ## How I worked with the AI tool (Claude Code)

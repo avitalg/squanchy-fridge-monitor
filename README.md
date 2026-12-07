@@ -20,7 +20,7 @@ npm test             # all tests
 npm run dev          # API on :3000, page with hot reload on :5173
 ```
 
-Docker files are included (`docker compose up --build`), but only `npm start` has been tested.
+Or with Docker: `docker compose up --build`, then open http://localhost:3000. The database lives in the `fridge-data` volume, so it survives restarts.
 
 ### Try it with the sample week
 
