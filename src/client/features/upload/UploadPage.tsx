@@ -163,6 +163,7 @@ export function UploadPage() {
                 preview={preview}
                 loggerIds={loggerIds}
                 onPickLogger={(loggerId) => pickLogger(index, loggerId)}
+                pickedLoggerId={files[index]?.loggerId}
                 onUseUnit={(loggerId, unit) => useUnit.mutate({ loggerId, unit })}
                 saved={result.saved}
               />

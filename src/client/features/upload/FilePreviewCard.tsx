@@ -7,6 +7,8 @@ interface Props {
   /** Known loggers, offered when the file does not say which one it is. */
   loggerIds: string[];
   onPickLogger: (loggerId: string) => void;
+  /** The logger Summer picked for this file, so she can change it. */
+  pickedLoggerId?: string;
   /** Saves the logger's unit, when its values look like the other one. */
   onUseUnit?: (loggerId: string, unit: Unit) => void;
   saved?: boolean;
@@ -25,6 +27,7 @@ export function FilePreviewCard({
   preview,
   loggerIds,
   onPickLogger,
+  pickedLoggerId,
   onUseUnit,
   saved = false,
 }: Props) {
@@ -47,16 +50,18 @@ export function FilePreviewCard({
       </h3>
       <dl className="mt-2 divide-y divide-slate-100">
         <Row label="Logger">
-          {preview.loggerId ?? (
+          {(saved || pickedLoggerId === undefined) && preview.loggerId !== null ? (
+            preview.loggerId
+          ) : (
             <>
               <label htmlFor={selectId} className="sr-only">
                 Logger
               </label>
               <select
                 id={selectId}
-                defaultValue=""
+                value={pickedLoggerId ?? ''}
                 onChange={(event) => onPickLogger(event.target.value)}
-                className={`${selectClass} border-amber-400 bg-amber-50`}
+                className={`${selectClass} ${pickedLoggerId ? '' : 'border-amber-400 bg-amber-50'}`}
               >
                 <option value="" disabled>
                   Choose…
