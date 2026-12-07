@@ -107,6 +107,35 @@ describe('OverviewPage layout', () => {
   });
 });
 
+describe('OverviewPage fridges without readings', () => {
+  it('lists fridges waiting for a file in short rows, and keeps a fridge with no logger as a card', async () => {
+    const noLogger = { ...fridge(5, 'Holon', 'Walk-in', 'grey'), loggerId: null };
+    vi.mocked(api.overview).mockResolvedValue({
+      period: { from: '2026-09-21', to: '2026-09-27' },
+      branches: [
+        { branch: 'Eilat', fridges: [fridge(4, 'Eilat', 'Dairy', 'red')] },
+        { branch: 'Ashdod', fridges: [fridge(6, 'Ashdod', 'Dairy', 'grey')] },
+        { branch: 'Holon', fridges: [noLogger] },
+      ],
+    });
+    renderWithClient(
+      <MemoryRouter>
+        <OverviewPage />
+      </MemoryRouter>,
+    );
+
+    const attention = within(await screen.findByRole('region', { name: 'Needs attention' }));
+    expect(attention.getByRole('link', { name: /Eilat Dairy/ })).toBeInTheDocument();
+    expect(attention.getByRole('link', { name: /Holon Walk-in/ })).toBeInTheDocument();
+    expect(attention.queryByRole('link', { name: /Ashdod Dairy/ })).not.toBeInTheDocument();
+
+    const waiting = within(screen.getByRole('region', { name: 'Waiting for files' }));
+    expect(waiting.getByRole('link', { name: /Ashdod Dairy/ })).toBeInTheDocument();
+    expect(waiting.getByText('No readings for these dates')).toBeInTheDocument();
+    expect(waiting.getByRole('link', { name: 'Upload files' })).toHaveAttribute('href', '/upload');
+  });
+});
+
 describe('OverviewPage data', () => {
   it('shows the fridges at once when Summer comes back to the overview', async () => {
     const user = userEvent.setup();
