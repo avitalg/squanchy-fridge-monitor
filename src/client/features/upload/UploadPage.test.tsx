@@ -114,4 +114,38 @@ describe('UploadPage', () => {
       expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument();
     });
   });
+
+  it('lets Summer change the logger she picked for a file that does not name one', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.settings).mockResolvedValue({
+      fridges: [],
+      loggers: [
+        { id: 'TL-0512', unit: 'C', fridgeId: 1 },
+        { id: 'TL-0702', unit: 'C', fridgeId: 2 },
+      ],
+    });
+    vi.mocked(api.upload).mockImplementation(async (files) => ({
+      saved: false,
+      files: files.map((file) => ({
+        ...haifa('C'),
+        fileName: file.name,
+        loggerId: file.loggerId ?? null,
+        problems: [],
+        suggestedUnit: null,
+      })),
+    }));
+    renderWithClient(
+      <MemoryRouter>
+        <UploadPage />
+      </MemoryRouter>,
+    );
+
+    await user.upload(screen.getByLabelText(/Choose files/), new File(['x'], 'export (3).csv'));
+    await user.selectOptions(await screen.findByLabelText('Logger'), 'TL-0512');
+    await screen.findByDisplayValue('TL-0512');
+    await user.selectOptions(screen.getByLabelText('Logger'), 'TL-0702');
+
+    expect(await screen.findByDisplayValue('TL-0702')).toBeInTheDocument();
+    expect(vi.mocked(api.upload).mock.lastCall?.[0][0].loggerId).toBe('TL-0702');
+  });
 });
