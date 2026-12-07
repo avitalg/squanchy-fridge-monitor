@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
-import type { Status } from '../../../shared/types.ts';
+import type { FridgeSummary, Status } from '../../../shared/types.ts';
 import { panelClass, selectClass, textLinkClass } from '../../components/controls.ts';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
@@ -12,6 +12,45 @@ const STATUSES: Status[] = ['red', 'amber', 'grey', 'green'];
 
 const isStatus = (value: string | null): value is Status =>
   STATUSES.some((status) => status === value);
+
+// Nothing to rank among fridges that are fine or waiting: alphabetical is easiest to scan.
+const byName = (a: FridgeSummary, b: FridgeSummary) =>
+  `${a.branch} ${a.name}`.localeCompare(`${b.branch} ${b.name}`);
+
+/** A titled list of one-line fridge rows, for the fridges that don't need a card. */
+function FridgeRows({
+  title,
+  fridges,
+  linkTo,
+  description,
+  action,
+}: {
+  title: string;
+  fridges: FridgeSummary[];
+  linkTo: (id: number) => string | undefined;
+  description?: string;
+  action?: React.ReactNode;
+}) {
+  if (fridges.length === 0) {
+    return null;
+  }
+  return (
+    <section aria-label={title} className="space-y-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-semibold tracking-tight">
+          {title} <span className="font-normal text-slate-500">· {fridges.length}</span>
+        </h2>
+        {action}
+      </div>
+      {description && <p className="-mt-2 text-sm text-slate-600">{description}</p>}
+      <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:grid sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3">
+        {fridges.map((fridge) => (
+          <FridgeRow key={fridge.id} fridge={fridge} to={linkTo(fridge.id)} />
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export function OverviewPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -60,13 +99,15 @@ export function OverviewPage() {
     .flatMap((group) => group.fridges)
     .filter((fridge) => status === null || fridge.analysis.status === status);
   // The server already puts the worst branch first; this keeps that order within each colour.
+  // No readings but a logger: its file hasn't been uploaded yet. Mid-week that is most fridges,
+  // so they get a short list. A fridge with no logger needs Summer to act, so it stays a card.
+  const isWaiting = (fridge: FridgeSummary) =>
+    fridge.analysis.status === 'grey' && fridge.loggerId !== null;
   const attention = visible
-    .filter((fridge) => fridge.analysis.status !== 'green')
+    .filter((fridge) => fridge.analysis.status !== 'green' && !isWaiting(fridge))
     .sort((a, b) => STATUSES.indexOf(a.analysis.status) - STATUSES.indexOf(b.analysis.status));
-  // Nothing to rank among fridges that are fine: alphabetical is easiest to scan.
-  const allGood = visible
-    .filter((fridge) => fridge.analysis.status === 'green')
-    .sort((a, b) => `${a.branch} ${a.name}`.localeCompare(`${b.branch} ${b.name}`));
+  const waiting = visible.filter(isWaiting).sort(byName);
+  const allGood = visible.filter((fridge) => fridge.analysis.status === 'green').sort(byName);
   const linkTo = (id: number) =>
     period ? `/fridges/${id}?from=${period.from}&to=${period.to}` : undefined;
 
@@ -152,18 +193,18 @@ export function OverviewPage() {
         </section>
       )}
 
-      {allGood.length > 0 && (
-        <section aria-label="All good" className="space-y-3">
-          <h2 className="font-semibold tracking-tight">
-            All good <span className="font-normal text-slate-500">· {allGood.length}</span>
-          </h2>
-          <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:grid sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3">
-            {allGood.map((fridge) => (
-              <FridgeRow key={fridge.id} fridge={fridge} to={linkTo(fridge.id)} />
-            ))}
-          </div>
-        </section>
-      )}
+      <FridgeRows
+        title="Waiting for files"
+        fridges={waiting}
+        linkTo={linkTo}
+        description="No readings for these dates"
+        action={
+          <Link to="/upload" className="text-sm font-medium text-sky-700 hover:underline">
+            Upload files
+          </Link>
+        }
+      />
+      <FridgeRows title="All good" fridges={allGood} linkTo={linkTo} />
     </div>
   );
 }

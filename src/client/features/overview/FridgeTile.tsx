@@ -37,7 +37,7 @@ export function FridgeTile({ fridge, to }: { fridge: FridgeSummary; to?: string 
   );
 }
 
-/** A fridge with nothing wrong: one quiet row, so the problems stand out. */
+/** One quiet row, so the problems stand out. */
 export function FridgeRow({ fridge, to }: { fridge: FridgeSummary; to?: string }) {
   return (
     <Link
