@@ -53,6 +53,32 @@ describe('uploads', () => {
 
     expect(again.savedCount).toBe(0);
     expect(again.newReadingCount).toBe(0);
+    expect(again.differentCount).toBe(0);
+  });
+
+  // Picking the wrong logger for a file: same times, other values. Not "already saved".
+  it('flags readings that clash with saved ones and keeps the saved ones', async () => {
+    const fridgeId = await api.addFridge('Jerusalem', 'Dairy');
+    await api.assign('TL-0512', fridgeId, '2026-09-01T00:00');
+    const saved = csv([
+      ['2026-09-14 06:00', 3.8],
+      ['2026-09-14 06:15', 3.9],
+    ]);
+    await api.upload([{ name: 'TL-0512.csv', content: saved }]);
+
+    const other = csv([
+      ['2026-09-14 06:00', 9.1],
+      ['2026-09-14 06:15', 3.9],
+    ]);
+    const clash = (await api.upload([{ name: 'TL-0512.csv', content: other }])).files[0];
+
+    expect(clash.newReadingCount).toBe(0);
+    expect(clash.differentCount).toBe(1);
+    expect(clash.problems).toContain(
+      '1 reading differs from the one already saved for TL-0512 at that time: is this the right logger?',
+    );
+    const page: FridgePage = (await request(api.app).get(`/api/fridges/${fridgeId}/readings`)).body;
+    expect(page.readings.map((reading) => reading.tempC)).toEqual([3.8, 3.9]);
   });
 
   it('stores °F loggers in °C', async () => {

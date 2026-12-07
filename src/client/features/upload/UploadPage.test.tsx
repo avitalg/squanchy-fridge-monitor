@@ -24,6 +24,7 @@ const haifa = (unit: 'C' | 'F'): FilePreview => ({
   last: '2026-09-14T00:00:00',
   problems: unit === 'C' ? ['Values look like °F, but this logger is set to °C'] : [],
   suggestedUnit: unit === 'C' ? 'F' : null,
+  differentCount: 0,
 });
 
 describe('UploadPage', () => {
@@ -101,6 +102,25 @@ describe('UploadPage', () => {
         await screen.findByText('Nothing new to save: these readings are already saved.'),
       ).toBeInTheDocument();
       expect(screen.getByText('Already saved')).toBeInTheDocument();
+    });
+
+    it('does not call readings that clash with saved ones "already saved"', async () => {
+      const user = userEvent.setup();
+      vi.mocked(api.upload).mockResolvedValue({
+        saved: false,
+        files: [
+          { ...previewOf('saved.csv'), differentCount: 672, problems: ['672 readings differ'] },
+        ],
+      });
+      renderPage();
+
+      await user.upload(screen.getByLabelText(/Choose files/), new File(['b'], 'saved.csv'));
+
+      expect(
+        await screen.findByText('Nothing new to save: check the files marked below.'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Already saved')).not.toBeInTheDocument();
+      expect(screen.queryByText(/these readings are already saved/)).not.toBeInTheDocument();
     });
 
     it('starts over with Clear', async () => {

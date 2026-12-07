@@ -17,6 +17,7 @@ const jerusalem: FilePreview = {
   last: '2026-09-20T23:45:00',
   problems: ['1 duplicate row skipped', 'No data for 2 h 15 m from Mon 14/09 06:15'],
   suggestedUnit: null,
+  differentCount: 0,
 };
 
 describe('FilePreviewCard', () => {
