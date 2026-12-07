@@ -6,6 +6,7 @@ import {
   formatDateTime,
   formatTemp,
 } from '../../../shared/format.ts';
+import { BRIEF_EXCURSION_MINUTES, GAP_MINUTES } from '../../../server/domain/config.ts';
 import { panelClass, textLinkClass } from '../../components/controls.ts';
 import { ExcursionTable } from '../../components/ExcursionTable.tsx';
 import { GapList } from '../../components/GapList.tsx';
@@ -15,11 +16,21 @@ import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { queries } from '../../lib/queries.ts';
 import { TempChart } from './TempChart.tsx';
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  explanation,
+  children,
+}: {
+  title: string;
+  /** What the section means, for someone who wasn't there when the rules were set. */
+  explanation?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <section className={panelClass}>
-      <h2 className="mb-3 font-semibold tracking-tight">{title}</h2>
-      {children}
+      <h2 className="font-semibold tracking-tight">{title}</h2>
+      {explanation && <div className="mt-1 text-sm text-slate-600">{explanation}</div>}
+      <div className="mt-3">{children}</div>
     </section>
   );
 }
@@ -40,7 +51,6 @@ export function FridgePage() {
   }
 
   const { fridge, analysis, readings } = data;
-  const sustained = analysis.excursions.filter((excursion) => !excursion.brief);
   const trend = describeTrend(analysis.trendCPerDay);
   return (
     <div className="space-y-4">
@@ -100,18 +110,35 @@ export function FridgePage() {
       </Section>
 
       <Section
-        title={`Above ${fridge.limitC}°C (${sustained.length} long, ${analysis.excursions.length - sustained.length} short)`}
+        title={`Times above ${fridge.limitC}°C`}
+        explanation={
+          <ul className="space-y-0.5">
+            <li>
+              <span className="font-medium text-red-800">Long:</span> over {BRIEF_EXCURSION_MINUTES}{' '}
+              minutes. Turns the fridge red.
+            </li>
+            <li>
+              <span className="font-medium text-slate-700">Short:</span> {BRIEF_EXCURSION_MINUTES}{' '}
+              minutes or less, like a door opening. Listed, but not a problem.
+            </li>
+          </ul>
+        }
       >
         {analysis.excursions.length === 0 ? (
-          <p className="text-sm text-slate-500">Never above the limit in these dates.</p>
+          <p className="text-sm text-slate-500">Never above {fridge.limitC}°C in these dates.</p>
         ) : (
           <ExcursionTable excursions={analysis.excursions} />
         )}
       </Section>
 
-      <Section title="No data">
+      <Section
+        title="Missing readings"
+        explanation={`A gap is more than ${GAP_MINUTES} minutes without a reading. An error is a reading the logger wrote as ERR. Either one turns the fridge amber.`}
+      >
         {analysis.gaps.length === 0 && analysis.errorReadings === 0 ? (
-          <p className="text-sm text-slate-500">No gaps: a reading at least every hour.</p>
+          <p className="text-sm text-slate-500">
+            Nothing missing: a reading at least every {GAP_MINUTES} minutes, and no errors.
+          </p>
         ) : (
           <>
             <GapList gaps={analysis.gaps} />
@@ -125,7 +152,10 @@ export function FridgePage() {
         )}
       </Section>
 
-      <Section title="Logger history">
+      <Section
+        title="Loggers in this fridge"
+        explanation="Which logger measured this fridge, and when. Readings follow the logger."
+      >
         {data.loggerHistory.length === 0 ? (
           <p className="text-sm text-slate-500">No logger has been in this fridge.</p>
         ) : (

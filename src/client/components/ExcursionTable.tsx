@@ -5,10 +5,19 @@ function note(excursion: Excursion): string {
   if (excursion.endReason === 'ongoing') {
     return 'Still above at the last reading';
   }
-  if (excursion.endReason === 'no-data') {
-    return 'Data stops: end unknown';
-  }
-  return excursion.brief ? 'Short: door opened?' : '';
+  return excursion.endReason === 'no-data' ? 'Data stops: end unknown' : '';
+}
+
+function TypeTag({ brief }: { brief: boolean }) {
+  return (
+    <span
+      className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
+        brief ? 'bg-slate-100 text-slate-600' : 'bg-red-100 text-red-800'
+      }`}
+    >
+      {brief ? 'Short' : 'Long'}
+    </span>
+  );
 }
 
 function duration(excursion: Excursion): string {
@@ -36,7 +45,7 @@ export function ExcursionTable({
             <th className="py-2 pr-3 font-medium">For</th>
             <th className="py-2 pr-3 font-medium">Peak</th>
             <th className="py-2 pr-3 font-medium">Back under</th>
-            <th className="py-2 font-medium">Note</th>
+            <th className="py-2 font-medium">Type</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -55,7 +64,12 @@ export function ExcursionTable({
               <td className="py-2 pr-3 whitespace-nowrap">
                 {excursion.end === null ? '—' : formatDateTime(excursion.end, { withYear })}
               </td>
-              <td className="py-2 text-xs">{note(excursion)}</td>
+              <td className="py-2">
+                <TypeTag brief={excursion.brief} />
+                {note(excursion) && (
+                  <span className="ml-2 text-xs text-slate-600">{note(excursion)}</span>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

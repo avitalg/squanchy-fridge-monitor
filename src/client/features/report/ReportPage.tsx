@@ -8,6 +8,7 @@ import {
   secondaryButtonClass,
   selectClass,
 } from '../../components/controls.ts';
+import { BRIEF_EXCURSION_MINUTES } from '../../../server/domain/config.ts';
 import { ExcursionTable } from '../../components/ExcursionTable.tsx';
 import { GapList } from '../../components/GapList.tsx';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
@@ -37,7 +38,7 @@ function FridgeReport({ fridge }: { fridge: FridgeSummary }) {
       <p className="text-sm">
         {summary}
         {briefCount > 0 &&
-          ` ${briefCount} short spike${briefCount === 1 ? '' : 's'} (30 minutes or less), shown in grey.`}
+          ` ${briefCount} short spike${briefCount === 1 ? '' : 's'} (${BRIEF_EXCURSION_MINUTES} minutes or less), shown in grey.`}
       </p>
       {analysis.excursions.length > 0 && (
         <div className="mt-2">

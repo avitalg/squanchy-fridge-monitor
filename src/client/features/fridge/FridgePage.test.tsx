@@ -139,10 +139,11 @@ describe('FridgePage', () => {
     renderAt('/fridges/1');
 
     expect(await screen.findByRole('heading', { name: 'Times above 5°C' })).toBeInTheDocument();
-    expect(screen.getByText(/Long: over 30 minutes\. Turns the fridge red\./)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Short: 30 minutes or less, like a door opening\./),
-    ).toBeInTheDocument();
+    const lines = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(lines).toContain('Long: over 30 minutes. Turns the fridge red.');
+    expect(lines).toContain(
+      'Short: 30 minutes or less, like a door opening. Listed, but not a problem.',
+    );
     expect(screen.getByRole('columnheader', { name: 'Type' })).toBeInTheDocument();
     expect(screen.getByText('Long')).toBeInTheDocument();
     expect(screen.getByText('Short')).toBeInTheDocument();
