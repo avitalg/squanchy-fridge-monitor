@@ -1,21 +1,23 @@
 import type { Excursion } from '../../shared/types.ts';
 import { formatDateTime, formatDuration, formatTemp } from '../../shared/format.ts';
+import { BRIEF_EXCURSION_MINUTES } from '../../server/domain/config.ts';
 
-function note(excursion: Excursion): string {
-  if (excursion.endReason === 'ongoing') {
-    return 'Still above at the last reading';
-  }
-  return excursion.endReason === 'no-data' ? 'Data stops: end unknown' : '';
+/** Why there is no "back under" time. */
+function endUnknown(excursion: Excursion): string {
+  return excursion.endReason === 'ongoing'
+    ? 'Still above at the last reading'
+    : 'Data stops: end unknown';
 }
 
-function TypeTag({ brief }: { brief: boolean }) {
+/** Says what the spike means, so the table needs no legend. */
+export function ExcursionTag({ brief }: { brief: boolean }) {
   return (
     <span
-      className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
+      className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${
         brief ? 'bg-slate-100 text-slate-600' : 'bg-red-100 text-red-800'
       }`}
     >
-      {brief ? 'Short' : 'Long'}
+      {brief ? 'Door opening' : `Over ${BRIEF_EXCURSION_MINUTES} min`}
     </span>
   );
 }
@@ -44,8 +46,7 @@ export function ExcursionTable({
             <th className="py-2 pr-3 font-medium">Went above</th>
             <th className="py-2 pr-3 font-medium">For</th>
             <th className="py-2 pr-3 font-medium">Peak</th>
-            <th className="py-2 pr-3 font-medium">Back under</th>
-            <th className="py-2 font-medium">Type</th>
+            <th className="py-2 font-medium">Back under</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -54,20 +55,24 @@ export function ExcursionTable({
               key={excursion.start}
               className={excursion.brief ? 'text-slate-500' : 'text-slate-900'}
             >
-              <td className="py-2 pr-3 whitespace-nowrap">
+              {/* The tag sits under the date: on a phone the table scrolls, and the first column stays in view. */}
+              <td className="py-2 align-top pr-3 whitespace-nowrap">
                 {formatDateTime(excursion.start, { withYear })}
+                <div className="mt-1">
+                  <ExcursionTag brief={excursion.brief} />
+                </div>
               </td>
-              <td className="py-2 pr-3 whitespace-nowrap font-medium">{duration(excursion)}</td>
-              <td className="py-2 pr-3 whitespace-nowrap tabular-nums">
+              <td className="py-2 align-top pr-3 whitespace-nowrap font-medium">
+                {duration(excursion)}
+              </td>
+              <td className="py-2 align-top pr-3 whitespace-nowrap tabular-nums">
                 {formatTemp(excursion.peakC)}
               </td>
-              <td className="py-2 pr-3 whitespace-nowrap">
-                {excursion.end === null ? '—' : formatDateTime(excursion.end, { withYear })}
-              </td>
-              <td className="py-2">
-                <TypeTag brief={excursion.brief} />
-                {note(excursion) && (
-                  <span className="ml-2 text-xs text-slate-600">{note(excursion)}</span>
+              <td className="py-2 align-top whitespace-nowrap">
+                {excursion.end === null ? (
+                  <span className="text-xs text-slate-600">{endUnknown(excursion)}</span>
+                ) : (
+                  formatDateTime(excursion.end, { withYear })
                 )}
               </td>
             </tr>

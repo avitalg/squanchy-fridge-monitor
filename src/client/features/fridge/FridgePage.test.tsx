@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import type { FridgePage as FridgePageData } from '../../../shared/types.ts';
@@ -143,8 +143,9 @@ describe('FridgePage', () => {
     renderAt('/fridges/1');
 
     expect(await screen.findByRole('heading', { name: 'Times above 5°C' })).toBeInTheDocument();
-    expect(screen.getByText('Over 30 min')).toBeInTheDocument();
-    expect(screen.getByText('Door opening')).toBeInTheDocument();
+    const table = within(screen.getByRole('table'));
+    expect(table.getByText('Over 30 min')).toBeInTheDocument();
+    expect(table.getByText('Door opening')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'About times above 5°C' })).toBeInTheDocument();
     expect(
       screen.getByText('Above 5°C for more than 30 minutes. Turns the fridge red.'),

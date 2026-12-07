@@ -38,7 +38,7 @@ function FridgeReport({ fridge }: { fridge: FridgeSummary }) {
       <p className="text-sm">
         {summary}
         {briefCount > 0 &&
-          ` ${briefCount} short spike${briefCount === 1 ? '' : 's'} (${BRIEF_EXCURSION_MINUTES} minutes or less), shown in grey.`}
+          ` ${briefCount === 1 ? '1 door opening' : `${briefCount} door openings`} (${BRIEF_EXCURSION_MINUTES} minutes or less), shown in grey.`}
       </p>
       {analysis.excursions.length > 0 && (
         <div className="mt-2">

@@ -8,8 +8,9 @@ import {
 } from '../../../shared/format.ts';
 import { BRIEF_EXCURSION_MINUTES, GAP_MINUTES } from '../../../server/domain/config.ts';
 import { panelClass, textLinkClass } from '../../components/controls.ts';
-import { ExcursionTable } from '../../components/ExcursionTable.tsx';
+import { ExcursionTable, ExcursionTag } from '../../components/ExcursionTable.tsx';
 import { GapList } from '../../components/GapList.tsx';
+import { InfoButton } from '../../components/InfoButton.tsx';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
@@ -18,20 +19,53 @@ import { TempChart } from './TempChart.tsx';
 
 function Section({
   title,
-  explanation,
+  info,
+  action,
   children,
 }: {
   title: string;
-  /** What the section means, for someone who wasn't there when the rules were set. */
-  explanation?: React.ReactNode;
+  /** The rules behind this section, one tap away instead of on every fridge. */
+  info?: React.ReactNode;
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section className={panelClass}>
-      <h2 className="font-semibold tracking-tight">{title}</h2>
-      {explanation && <div className="mt-1 text-sm text-slate-600">{explanation}</div>}
-      <div className="mt-3">{children}</div>
+      <div className="mb-3 flex items-center gap-1">
+        <h2 className="font-semibold tracking-tight">{title}</h2>
+        {info && (
+          <InfoButton label={`About ${title[0].toLowerCase()}${title.slice(1)}`}>{info}</InfoButton>
+        )}
+        {action && <span className="ml-auto">{action}</span>}
+      </div>
+      {children}
     </section>
+  );
+}
+
+/** One quiet line for a section with nothing to report. */
+function AllClear({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="flex items-center gap-2 text-sm text-slate-600">
+      <span aria-hidden className="font-semibold text-green-600">
+        ✓
+      </span>
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/** Term and meaning, for the ⓘ explanations. */
+function Rules({ rules }: { rules: [term: React.ReactNode, meaning: string][] }) {
+  return (
+    <dl className="space-y-2">
+      {rules.map(([term, meaning], index) => (
+        <div key={index}>
+          <dt className="font-medium text-slate-900">{term}</dt>
+          <dd>{meaning}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -97,7 +131,7 @@ export function FridgePage() {
               </span>
               <span>
                 <span className="mr-1 inline-block size-3 bg-amber-500/20 align-middle" />
-                Short spike
+                Door opening
               </span>
               <span>
                 <span className="mr-1 inline-block size-3 bg-slate-400/30 align-middle" />
@@ -111,21 +145,23 @@ export function FridgePage() {
 
       <Section
         title={`Times above ${fridge.limitC}°C`}
-        explanation={
-          <ul className="space-y-0.5">
-            <li>
-              <span className="font-medium text-red-800">Long:</span> over {BRIEF_EXCURSION_MINUTES}{' '}
-              minutes. Turns the fridge red.
-            </li>
-            <li>
-              <span className="font-medium text-slate-700">Short:</span> {BRIEF_EXCURSION_MINUTES}{' '}
-              minutes or less, like a door opening. Listed, but not a problem.
-            </li>
-          </ul>
+        info={
+          <Rules
+            rules={[
+              [
+                <ExcursionTag brief={false} />,
+                `Above ${fridge.limitC}°C for more than ${BRIEF_EXCURSION_MINUTES} minutes. Turns the fridge red.`,
+              ],
+              [
+                <ExcursionTag brief />,
+                `${BRIEF_EXCURSION_MINUTES} minutes or less, then back under. Listed, but not a problem.`,
+              ],
+            ]}
+          />
         }
       >
         {analysis.excursions.length === 0 ? (
-          <p className="text-sm text-slate-500">Never above {fridge.limitC}°C in these dates.</p>
+          <AllClear>Never above {fridge.limitC}°C in these dates</AllClear>
         ) : (
           <ExcursionTable excursions={analysis.excursions} />
         )}
@@ -133,12 +169,20 @@ export function FridgePage() {
 
       <Section
         title="Missing readings"
-        explanation={`A gap is more than ${GAP_MINUTES} minutes without a reading. An error is a reading the logger wrote as ERR. Either one turns the fridge amber.`}
+        info={
+          <>
+            <Rules
+              rules={[
+                ['Gap', `No data for more than ${GAP_MINUTES} minutes.`],
+                ['Error', 'The logger wrote ERR instead of a temperature.'],
+              ]}
+            />
+            <p className="mt-2">Either one turns the fridge amber.</p>
+          </>
+        }
       >
         {analysis.gaps.length === 0 && analysis.errorReadings === 0 ? (
-          <p className="text-sm text-slate-500">
-            Nothing missing: a reading at least every {GAP_MINUTES} minutes, and no errors.
-          </p>
+          <AllClear>Nothing missing in these dates</AllClear>
         ) : (
           <>
             <GapList gaps={analysis.gaps} />
@@ -153,27 +197,32 @@ export function FridgePage() {
       </Section>
 
       <Section
-        title="Loggers in this fridge"
-        explanation="Which logger measured this fridge, and when. Readings follow the logger."
+        title="Logger"
+        action={
+          <Link to="/settings" className={`text-sm ${textLinkClass}`}>
+            Change
+          </Link>
+        }
       >
         {data.loggerHistory.length === 0 ? (
-          <p className="text-sm text-slate-500">No logger has been in this fridge.</p>
+          <p className="text-sm text-slate-500">No logger yet</p>
         ) : (
           <ul className="space-y-1 text-sm">
             {data.loggerHistory.map((entry) => (
-              <li key={`${entry.loggerId}-${entry.start}`}>
-                <span className="font-medium">{entry.loggerId}</span>: from{' '}
-                {formatDateTime(entry.start, { withYear: true })}
-                {entry.end
-                  ? ` to ${formatDateTime(entry.end, { withYear: true })}`
-                  : ', still here'}
+              <li
+                key={`${entry.loggerId}-${entry.start}`}
+                className={entry.end ? 'text-slate-500' : ''}
+              >
+                <span className="font-medium">{entry.loggerId}</span>{' '}
+                <span>
+                  {entry.end
+                    ? `${formatDateTime(entry.start, { withYear: true })} to ${formatDateTime(entry.end, { withYear: true })}`
+                    : `since ${formatDateTime(entry.start, { withYear: true })}`}
+                </span>
               </li>
             ))}
           </ul>
         )}
-        <Link to="/settings" className={`mt-3 inline-block text-sm ${textLinkClass}`}>
-          Change in Settings
-        </Link>
       </Section>
     </div>
   );
