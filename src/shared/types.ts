@@ -38,3 +38,86 @@ export interface Analysis {
   trendCPerDay: number | null;
   minutesAboveLimit: number;
 }
+
+/** Inclusive days, `YYYY-MM-DD`. */
+export interface Period {
+  from: string;
+  to: string;
+}
+
+export interface FridgeInfo {
+  id: number;
+  branch: string;
+  name: string;
+  limitC: number;
+  /** The logger in this fridge now, if any. */
+  loggerId: string | null;
+}
+
+export interface LoggerInfo {
+  id: string;
+  unit: Unit;
+  /** The fridge this logger is in now, if any. */
+  fridgeId: number | null;
+}
+
+export interface SettingsData {
+  fridges: FridgeInfo[];
+  loggers: LoggerInfo[];
+}
+
+export interface FridgeSummary extends FridgeInfo {
+  analysis: Analysis;
+}
+
+export interface Overview {
+  /** `null` until the first readings are uploaded. */
+  period: Period | null;
+  branches: { branch: string; fridges: FridgeSummary[] }[];
+}
+
+export interface LoggerHistoryEntry {
+  loggerId: string;
+  start: string;
+  end: string | null;
+}
+
+export interface FridgePage {
+  fridge: FridgeInfo;
+  period: Period | null;
+  readings: Reading[];
+  analysis: Analysis;
+  loggerHistory: LoggerHistoryEntry[];
+}
+
+export interface Report {
+  period: Period;
+  fridges: FridgeSummary[];
+}
+
+export interface UploadFileInput {
+  name: string;
+  content: string;
+  /** Chosen by Summer when the file does not say which logger it is from. */
+  loggerId?: string;
+}
+
+export interface FilePreview {
+  fileName: string;
+  loggerId: string | null;
+  unit: Unit;
+  unitSource: 'file' | 'settings' | 'default';
+  /** Fridges the logger was in during the file's dates (more than one if it was moved). */
+  fridges: { id: number; branch: string; name: string }[];
+  readingCount: number;
+  newReadingCount: number;
+  savedCount: number;
+  first: string | null;
+  last: string | null;
+  problems: string[];
+}
+
+export interface UploadResult {
+  saved: boolean;
+  files: FilePreview[];
+}
