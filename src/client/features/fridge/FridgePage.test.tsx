@@ -115,7 +115,7 @@ describe('FridgePage', () => {
     expect(screen.queryByText(/1 times/)).not.toBeInTheDocument();
   });
 
-  it('names each section plainly and explains long, short, gaps and errors', async () => {
+  it('tags each time above the limit in plain words and keeps the rules behind ⓘ', async () => {
     const base = page(1, 'Walk-in');
     const excursion = {
       end: '2026-09-16T05:00:00',
@@ -134,38 +134,43 @@ describe('FridgePage', () => {
         gaps: [{ start: '2026-09-18T06:15:00', end: '2026-09-18T08:30:00', minutes: 135 }],
         errorReadings: 2,
       },
+      loggerHistory: [
+        { loggerId: 'TL-0417', start: '2026-09-01T00:00:00', end: '2026-09-17T06:00:00' },
+        { loggerId: 'TL-0512', start: '2026-09-17T06:00:00', end: null },
+      ],
     });
 
     renderAt('/fridges/1');
 
     expect(await screen.findByRole('heading', { name: 'Times above 5°C' })).toBeInTheDocument();
-    const lines = screen.getAllByRole('listitem').map((item) => item.textContent);
-    expect(lines).toContain('Long: over 30 minutes. Turns the fridge red.');
-    expect(lines).toContain(
-      'Short: 30 minutes or less, like a door opening. Listed, but not a problem.',
-    );
-    expect(screen.getByRole('columnheader', { name: 'Type' })).toBeInTheDocument();
-    expect(screen.getByText('Long')).toBeInTheDocument();
-    expect(screen.getByText('Short')).toBeInTheDocument();
-    expect(screen.queryByText(/1 long, 1 short/)).not.toBeInTheDocument();
+    expect(screen.getByText('Over 30 min')).toBeInTheDocument();
+    expect(screen.getByText('Door opening')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About times above 5°C' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Above 5°C for more than 30 minutes. Turns the fridge red.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('30 minutes or less, then back under. Listed, but not a problem.'),
+    ).toBeInTheDocument();
 
     expect(screen.getByRole('heading', { name: 'Missing readings' })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'A gap is more than 60 minutes without a reading. An error is a reading the logger wrote as ERR. Either one turns the fridge amber.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Loggers in this fridge' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About missing readings' })).toBeInTheDocument();
+    expect(screen.getByText('No data for more than 60 minutes.')).toBeInTheDocument();
+    expect(screen.getByText('The logger wrote ERR instead of a temperature.')).toBeInTheDocument();
+
+    expect(screen.getByRole('heading', { name: 'Logger' })).toBeInTheDocument();
+    expect(screen.getByText('since Thu 17/09/2026 06:00')).toBeInTheDocument();
+    expect(screen.getByText('Tue 01/09/2026 00:00 to Thu 17/09/2026 06:00')).toBeInTheDocument();
+    expect(screen.queryByText(/Readings follow the logger/)).not.toBeInTheDocument();
   });
 
-  it('says plainly when nothing went above the limit and nothing is missing', async () => {
+  it('shows one short line when nothing went above the limit and nothing is missing', async () => {
     vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
 
     renderAt('/fridges/1');
 
-    expect(await screen.findByText('Never above 5°C in these dates.')).toBeInTheDocument();
-    expect(
-      screen.getByText('Nothing missing: a reading at least every 60 minutes, and no errors.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Never above 5°C in these dates')).toBeInTheDocument();
+    expect(screen.getByText('Nothing missing in these dates')).toBeInTheDocument();
+    expect(screen.getByText('No logger yet')).toBeInTheDocument();
   });
 });
