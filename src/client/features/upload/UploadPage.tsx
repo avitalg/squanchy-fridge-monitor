@@ -1,38 +1,43 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { type DragEvent, useState } from 'react';
 import { Link } from 'react-router';
 import type { UploadFileInput, UploadResult } from '../../../shared/types.ts';
+import { primaryButtonClass, textLinkClass } from '../../components/controls.ts';
 import { ErrorMessage } from '../../components/PageState.tsx';
 import { api } from '../../lib/api.ts';
-import { useApi } from '../../lib/useApi.ts';
+import { queries } from '../../lib/queries.ts';
 import { FilePreviewCard } from './FilePreviewCard.tsx';
 
 const readFiles = (files: FileList): Promise<UploadFileInput[]> =>
   Promise.all([...files].map(async (file) => ({ name: file.name, content: await file.text() })));
 
 export function UploadPage() {
-  const settings = useApi('settings', api.settings);
+  const settings = useQuery(queries.settings());
   const [files, setFiles] = useState<UploadFileInput[]>([]);
+  // The last preview or save stays on screen while the next one runs.
   const [result, setResult] = useState<UploadResult | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const preview = useMutation({
+    mutationFn: (next: UploadFileInput[]) => api.upload(next, true),
+    onSuccess: setResult,
+    meta: { invalidates: false },
+  });
+  const save = useMutation({
+    mutationFn: (next: UploadFileInput[]) => api.upload(next, false),
+    onSuccess: setResult,
+  });
+  const isBusy = preview.isPending || save.isPending;
+  const error = preview.error ?? save.error;
 
-  const run = async (next: UploadFileInput[], dryRun: boolean) => {
+  const show = (next: UploadFileInput[]) => {
     setFiles(next);
-    setIsBusy(true);
-    setError(null);
-    try {
-      setResult(await api.upload(next, dryRun));
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught));
-    } finally {
-      setIsBusy(false);
-    }
+    save.reset();
+    preview.mutate(next);
   };
 
   const choose = async (list: FileList | null) => {
     if (list !== null && list.length > 0) {
-      await run(await readFiles(list), true);
+      show(await readFiles(list));
     }
   };
 
@@ -43,10 +48,7 @@ export function UploadPage() {
   };
 
   const pickLogger = (index: number, loggerId: string) =>
-    run(
-      files.map((file, i) => (i === index ? { ...file, loggerId } : file)),
-      true,
-    );
+    show(files.map((file, i) => (i === index ? { ...file, loggerId } : file)));
 
   const previews = result?.files ?? [];
   // Files without a logger are not saved, so their readings don't count.
@@ -59,7 +61,7 @@ export function UploadPage() {
 
   return (
     <div className="space-y-4 pb-16">
-      <h1 className="text-2xl font-bold">Upload logger files</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Upload logger files</h1>
 
       <label
         onDragOver={(event) => {
@@ -68,12 +70,27 @@ export function UploadPage() {
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={drop}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition ${
-          isDragging ? 'border-blue-500 bg-blue-50' : 'border-slate-300 bg-white'
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center shadow-sm transition ${
+          isDragging
+            ? 'border-slate-900 bg-white'
+            : 'border-slate-300 bg-white hover:border-slate-400'
         }`}
       >
-        <span className="font-semibold">Choose files</span>
-        <span className="text-sm text-slate-500">
+        <span className="grid size-11 place-items-center rounded-2xl bg-slate-900 text-white">
+          <svg
+            viewBox="0 0 24 24"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden
+          >
+            <path d="M12 16V5M8 8.5 12 4.5 16 8.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M5 16.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5" strokeLinecap="round" />
+          </svg>
+        </span>
+        <span className="mt-3 font-semibold">Choose files</span>
+        <span className="mt-1 text-sm text-slate-500">
           or drop them here. Several at once is fine (.csv, .txt)
         </span>
         <input
@@ -85,15 +102,15 @@ export function UploadPage() {
         />
       </label>
 
-      {error && <ErrorMessage message={error} />}
+      {error && <ErrorMessage message={error.message} />}
       {isBusy && <p className="text-sm text-slate-500">Reading files…</p>}
 
       {result && (
         <>
           {result.saved ? (
-            <p className="rounded-lg bg-emerald-50 p-3 text-emerald-900">
+            <p className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
               Saved {totalSaved} new readings from {previews.length} files.{' '}
-              <Link to="/" className="font-medium underline">
+              <Link to="/" className={textLinkClass}>
                 See all fridges
               </Link>
             </p>
@@ -110,18 +127,18 @@ export function UploadPage() {
                 key={`${preview.fileName}-${index}`}
                 preview={preview}
                 loggerIds={loggerIds}
-                onPickLogger={(loggerId) => void pickLogger(index, loggerId)}
+                onPickLogger={(loggerId) => pickLogger(index, loggerId)}
                 saved={result.saved}
               />
             ))}
           </div>
 
           {!result.saved && (
-            <div className="fixed inset-x-0 bottom-14 border-t border-slate-200 bg-white/95 p-3 md:static md:border-0 md:bg-transparent md:p-0">
+            <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] border-t border-slate-200 bg-white/95 p-3 backdrop-blur md:static md:border-0 md:bg-transparent md:p-0">
               <button
-                onClick={() => void run(files, false)}
+                onClick={() => save.mutate(files)}
                 disabled={isBusy || totalNew === 0}
-                className="w-full rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white disabled:opacity-40 md:w-auto"
+                className={`${primaryButtonClass} w-full py-3 md:w-auto`}
               >
                 Save {totalNew} new readings
               </button>

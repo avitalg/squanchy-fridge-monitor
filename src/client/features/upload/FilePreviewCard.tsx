@@ -1,5 +1,6 @@
 import type { FilePreview } from '../../../shared/types.ts';
 import { formatDateTime } from '../../../shared/format.ts';
+import { panelClass, selectClass } from '../../components/controls.ts';
 
 interface Props {
   preview: FilePreview;
@@ -21,7 +22,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export function FilePreviewCard({ preview, loggerIds, onPickLogger, saved = false }: Props) {
   const selectId = `logger-${preview.fileName}`;
   return (
-    <article className="rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-sm">
+    <article className={`${panelClass} text-sm`}>
       <h3 className="truncate font-semibold" title={preview.fileName}>
         {preview.fileName}
       </h3>
@@ -36,7 +37,7 @@ export function FilePreviewCard({ preview, loggerIds, onPickLogger, saved = fals
                 id={selectId}
                 defaultValue=""
                 onChange={(event) => onPickLogger(event.target.value)}
-                className="rounded-md border border-amber-400 bg-amber-50 px-2 py-1"
+                className={`${selectClass} border-amber-400 bg-amber-50`}
               >
                 <option value="" disabled>
                   Choose…

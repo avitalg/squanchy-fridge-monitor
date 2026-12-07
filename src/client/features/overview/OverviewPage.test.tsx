@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import { screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import type { FridgeSummary, Overview, Status } from '../../../shared/types.ts';
+import { api } from '../../lib/api.ts';
+import { renderWithClient } from '../../test/render.tsx';
+import { OverviewPage } from './OverviewPage.tsx';
+
+vi.mock('../../lib/api.ts', () => ({ api: { overview: vi.fn() } }));
+
+function fridge(id: number, branch: string, name: string, status: Status): FridgeSummary {
+  return {
+    id,
+    branch,
+    name,
+    limitC: 5,
+    loggerId: 'TL-0001',
+    analysis: {
+      status,
+      latest: status === 'grey' ? null : { ts: '2026-09-14T06:00:00', tempC: 3.5 },
+      excursions: [],
+      gaps: [],
+      errorReadings: 0,
+      trendCPerDay: null,
+      minutesAboveLimit: 0,
+    },
+  };
+}
+
+const overview: Overview = {
+  period: { from: '2026-09-14', to: '2026-09-20' },
+  branches: [
+    {
+      branch: 'Haifa',
+      fridges: [fridge(1, 'Haifa', 'Dairy', 'red'), fridge(2, 'Haifa', 'Pastry', 'green')],
+    },
+    { branch: 'Jerusalem', fridges: [fridge(3, 'Jerusalem', 'Walk-in', 'amber')] },
+  ],
+};
+
+const names = () => screen.getAllByRole('link').map((link) => link.textContent);
+
+describe('OverviewPage filters', () => {
+  beforeEach(() => {
+    vi.mocked(api.overview).mockResolvedValue(overview);
+  });
+
+  it('filters by status, by branch, and by both together', async () => {
+    const user = userEvent.setup();
+    renderWithClient(
+      <MemoryRouter>
+        <OverviewPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('link', { name: /Dairy/ })).toBeInTheDocument();
+    expect(names().join(' ')).toMatch(/Dairy/);
+    expect(names().join(' ')).toMatch(/Pastry/);
+    expect(names().join(' ')).toMatch(/Walk-in/);
+
+    await user.click(screen.getByRole('button', { name: /^Problem/ }));
+    expect(screen.getByRole('button', { name: /^Problem/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('link', { name: /Dairy/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Pastry/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Walk-in/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Jerusalem' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Problem/ }));
+    expect(screen.getByRole('link', { name: /Walk-in/ })).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Branch' }), 'Haifa');
+    expect(screen.getByRole('link', { name: /Dairy/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Pastry/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Walk-in/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Problem/ }));
+    expect(screen.getByRole('link', { name: /Dairy/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Pastry/ })).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Branch' }), 'Jerusalem');
+    expect(screen.getByText('No fridges match these filters.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Walk-in/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('OverviewPage data', () => {
+  it('shows the fridges at once when Summer comes back to the overview', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.overview).mockResolvedValue(overview);
+    renderWithClient(
+      <MemoryRouter>
+        <Link to="/">Fridges</Link>
+        <Link to="/upload">Upload</Link>
+        <Routes>
+          <Route path="/" element={<OverviewPage />} />
+          <Route path="/upload" element={<p>Upload page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('link', { name: /Dairy/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Upload' }));
+    expect(screen.getByText('Upload page')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Fridges' }));
+
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Dairy/ })).toBeInTheDocument();
+  });
+
+  it('shows an error when the overview cannot load', async () => {
+    vi.mocked(api.overview).mockRejectedValue(new Error('Server is down'));
+    renderWithClient(
+      <MemoryRouter>
+        <OverviewPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server is down');
+  });
+});

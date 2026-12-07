@@ -30,30 +30,32 @@ export function ExcursionTable({
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="text-xs uppercase text-slate-500">
+        <thead className="text-xs tracking-wide text-slate-500 uppercase">
           <tr>
-            <th className="py-1 pr-3 font-medium">Went above</th>
-            <th className="py-1 pr-3 font-medium">For</th>
-            <th className="py-1 pr-3 font-medium">Peak</th>
-            <th className="py-1 pr-3 font-medium">Back under</th>
-            <th className="py-1 font-medium">Note</th>
+            <th className="py-2 pr-3 font-medium">Went above</th>
+            <th className="py-2 pr-3 font-medium">For</th>
+            <th className="py-2 pr-3 font-medium">Peak</th>
+            <th className="py-2 pr-3 font-medium">Back under</th>
+            <th className="py-2 font-medium">Note</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200">
+        <tbody className="divide-y divide-slate-100">
           {excursions.map((excursion) => (
             <tr
               key={excursion.start}
               className={excursion.brief ? 'text-slate-500' : 'text-slate-900'}
             >
-              <td className="py-1.5 pr-3 whitespace-nowrap">
+              <td className="py-2 pr-3 whitespace-nowrap">
                 {formatDateTime(excursion.start, { withYear })}
               </td>
-              <td className="py-1.5 pr-3 whitespace-nowrap font-medium">{duration(excursion)}</td>
-              <td className="py-1.5 pr-3 whitespace-nowrap">{formatTemp(excursion.peakC)}</td>
-              <td className="py-1.5 pr-3 whitespace-nowrap">
+              <td className="py-2 pr-3 whitespace-nowrap font-medium">{duration(excursion)}</td>
+              <td className="py-2 pr-3 whitespace-nowrap tabular-nums">
+                {formatTemp(excursion.peakC)}
+              </td>
+              <td className="py-2 pr-3 whitespace-nowrap">
                 {excursion.end === null ? '—' : formatDateTime(excursion.end, { withYear })}
               </td>
-              <td className="py-1.5 text-xs">{note(excursion)}</td>
+              <td className="py-2 text-xs">{note(excursion)}</td>
             </tr>
           ))}
         </tbody>

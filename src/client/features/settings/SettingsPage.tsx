@@ -1,30 +1,28 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FridgeInfo, Unit } from '../../../shared/types.ts';
+import { panelClass, selectClass } from '../../components/controls.ts';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
-import { api } from '../../lib/api.ts';
-import { useApi } from '../../lib/useApi.ts';
+import { api, type FridgeFormValues } from '../../lib/api.ts';
+import { queries } from '../../lib/queries.ts';
 import { AssignLoggerForm } from './AssignLoggerForm.tsx';
 import { FridgeForm } from './FridgeForm.tsx';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-3 md:p-4">
-      <h2 className="font-semibold">{title}</h2>
+    <section className={`${panelClass} space-y-3`}>
+      <h2 className="font-semibold tracking-tight">{title}</h2>
       {children}
     </section>
   );
 }
 
-function FridgeRow({
-  fridge,
-  branches,
-  onChange,
-}: {
-  fridge: FridgeInfo;
-  branches: string[];
-  onChange: () => void;
-}) {
+function FridgeRow({ fridge, branches }: { fridge: FridgeInfo; branches: string[] }) {
   const [isEditing, setIsEditing] = useState(false);
+  const update = useMutation({
+    mutationFn: (values: FridgeFormValues) => api.updateFridge(fridge.id, values),
+  });
+  const remove = useMutation({ mutationFn: () => api.deleteFridge(fridge.id) });
   if (isEditing) {
     return (
       <li className="py-2">
@@ -33,9 +31,8 @@ function FridgeRow({
           branches={branches}
           submitLabel="Save"
           onSubmit={async (values) => {
-            await api.updateFridge(fridge.id, values);
+            await update.mutateAsync(values);
             setIsEditing(false);
-            onChange();
           }}
           onCancel={() => setIsEditing(false)}
         />
@@ -43,17 +40,16 @@ function FridgeRow({
     );
   }
 
-  const remove = async () => {
+  const confirmRemove = () => {
     if (
       window.confirm(`Delete ${fridge.branch} · ${fridge.name}? Its readings stay with its logger.`)
     ) {
-      await api.deleteFridge(fridge.id);
-      onChange();
+      remove.mutate();
     }
   };
 
   return (
-    <li className="flex items-center justify-between gap-2 py-2 text-sm">
+    <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
       <span>
         <span className="font-medium">{fridge.name}</span>
         <span className="text-slate-500">
@@ -61,22 +57,38 @@ function FridgeRow({
           · limit {fridge.limitC}°C · {fridge.loggerId ?? 'no logger'}
         </span>
       </span>
-      <span className="flex shrink-0 gap-3">
-        <button onClick={() => setIsEditing(true)} className="text-blue-700">
+      <span className="flex shrink-0 gap-1">
+        <button
+          onClick={() => setIsEditing(true)}
+          className="rounded-lg px-2 py-1 font-medium text-slate-700 hover:bg-slate-100"
+        >
           Edit
         </button>
-        <button onClick={() => void remove()} className="text-red-700">
+        <button
+          onClick={confirmRemove}
+          disabled={remove.isPending}
+          className="rounded-lg px-2 py-1 font-medium text-red-700 hover:bg-red-50"
+        >
           Delete
         </button>
       </span>
+      {remove.error && (
+        <p role="alert" className="w-full text-red-700">
+          {remove.error.message}
+        </p>
+      )}
     </li>
   );
 }
 
 export function SettingsPage() {
-  const { data, error, reload } = useApi('settings', api.settings);
+  const { data, error } = useQuery(queries.settings());
+  const createFridge = useMutation({ mutationFn: api.createFridge });
+  const saveUnit = useMutation({
+    mutationFn: ({ id, unit }: { id: string; unit: Unit }) => api.saveLogger(id, unit),
+  });
   if (error) {
-    return <ErrorMessage message={error} />;
+    return <ErrorMessage message={error.message} />;
   }
   if (!data) {
     return <Loading />;
@@ -87,31 +99,25 @@ export function SettingsPage() {
     const fridge = data.fridges.find((candidate) => candidate.id === id);
     return fridge ? `${fridge.branch} · ${fridge.name}` : 'Not in a fridge';
   };
-  const setUnit = async (id: string, unit: Unit) => {
-    await api.saveLogger(id, unit);
-    reload();
-  };
+  // Show the unit just chosen while it saves, not the old one.
+  const unitOf = (id: string, saved: Unit): Unit =>
+    saveUnit.isPending && saveUnit.variables.id === id ? saveUnit.variables.unit : saved;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Settings</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
 
       <Section title="Fridges">
         {branches.map((branch) => (
           <div key={branch}>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <h3 className="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
               {branch}
             </h3>
             <ul className="divide-y divide-slate-100">
               {data.fridges
                 .filter((fridge) => fridge.branch === branch)
                 .map((fridge) => (
-                  <FridgeRow
-                    key={fridge.id}
-                    fridge={fridge}
-                    branches={branches}
-                    onChange={reload}
-                  />
+                  <FridgeRow key={fridge.id} fridge={fridge} branches={branches} />
                 ))}
             </ul>
           </div>
@@ -122,8 +128,7 @@ export function SettingsPage() {
             branches={branches}
             submitLabel="Add"
             onSubmit={async (values) => {
-              await api.createFridge(values);
-              reload();
+              await createFridge.mutateAsync(values);
             }}
           />
         </div>
@@ -133,7 +138,6 @@ export function SettingsPage() {
         <AssignLoggerForm
           fridges={data.fridges}
           loggerIds={data.loggers.map((logger) => logger.id)}
-          onDone={reload}
         />
       </Section>
 
@@ -151,9 +155,11 @@ export function SettingsPage() {
               </span>
               <select
                 aria-label={`Unit for ${logger.id}`}
-                value={logger.unit}
-                onChange={(event) => void setUnit(logger.id, event.target.value as Unit)}
-                className="rounded-md border border-slate-300 bg-white px-2 py-1"
+                value={unitOf(logger.id, logger.unit)}
+                onChange={(event) =>
+                  saveUnit.mutate({ id: logger.id, unit: event.target.value as Unit })
+                }
+                className={`${selectClass} w-24 font-medium`}
               >
                 <option value="C">°C</option>
                 <option value="F">°F</option>
@@ -161,6 +167,7 @@ export function SettingsPage() {
             </li>
           ))}
         </ul>
+        {saveUnit.error && <ErrorMessage message={saveUnit.error.message} />}
       </Section>
     </div>
   );

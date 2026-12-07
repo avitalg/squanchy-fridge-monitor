@@ -1,9 +1,13 @@
+import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import type { FridgeInfo } from '../../../shared/types.ts';
+import {
+  fieldClass,
+  labelClass,
+  primaryButtonClass,
+  selectClass,
+} from '../../components/controls.ts';
 import { api } from '../../lib/api.ts';
-
-const inputClass =
-  'mt-1 w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900';
 
 /** Now, as `YYYY-MM-DDTHH:mm` local time, for a datetime-local input. */
 const nowLocal = (): string => {
@@ -14,40 +18,35 @@ const nowLocal = (): string => {
 interface Props {
   fridges: FridgeInfo[];
   loggerIds: string[];
-  onDone: () => void;
 }
 
-export function AssignLoggerForm({ fridges, loggerIds, onDone }: Props) {
+export function AssignLoggerForm({ fridges, loggerIds }: Props) {
   const [loggerId, setLoggerId] = useState('');
   const [fridgeId, setFridgeId] = useState('');
   const [start, setStart] = useState(nowLocal);
-  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
+  const assign = useMutation({
+    mutationFn: (id: string) => api.assignLogger(id, Number(fridgeId), start),
+  });
+  const message = assign.isSuccess
+    ? { text: `${assign.variables.toUpperCase()} is now in that fridge.`, isError: false }
+    : assign.error && { text: assign.error.message, isError: true };
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    try {
-      await api.assignLogger(loggerId, Number(fridgeId), start);
-      setMessage({ text: `${loggerId.toUpperCase()} is now in that fridge.`, isError: false });
-      onDone();
-    } catch (caught) {
-      setMessage({
-        text: caught instanceof Error ? caught.message : String(caught),
-        isError: true,
-      });
-    }
+    assign.mutate(loggerId);
   };
 
   return (
     <form onSubmit={submit} className="space-y-2">
-      <div className="grid gap-2 sm:grid-cols-3">
-        <label className="text-xs font-medium text-slate-600">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className={labelClass}>
           Logger
           <input
             list="logger-ids"
             value={loggerId}
             placeholder="TL-0512"
             onChange={(event) => setLoggerId(event.target.value)}
-            className={inputClass}
+            className={`${fieldClass} w-full`}
             required
           />
           <datalist id="logger-ids">
@@ -56,12 +55,12 @@ export function AssignLoggerForm({ fridges, loggerIds, onDone }: Props) {
             ))}
           </datalist>
         </label>
-        <label className="text-xs font-medium text-slate-600">
+        <label className={labelClass}>
           Fridge
           <select
             value={fridgeId}
             onChange={(event) => setFridgeId(event.target.value)}
-            className={inputClass}
+            className={`${selectClass} w-full`}
             required
           >
             <option value="" disabled>
@@ -74,13 +73,13 @@ export function AssignLoggerForm({ fridges, loggerIds, onDone }: Props) {
             ))}
           </select>
         </label>
-        <label className="text-xs font-medium text-slate-600">
+        <label className={labelClass}>
           From
           <input
             type="datetime-local"
             value={start}
             onChange={(event) => setStart(event.target.value)}
-            className={inputClass}
+            className={`${fieldClass} w-full`}
             required
           />
         </label>
@@ -89,7 +88,7 @@ export function AssignLoggerForm({ fridges, loggerIds, onDone }: Props) {
         Readings before this time stay with the fridge the logger was in before. A new logger ID is
         added automatically.
       </p>
-      <button className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white">
+      <button disabled={assign.isPending} className={primaryButtonClass}>
         Put logger in fridge
       </button>
       {message && (

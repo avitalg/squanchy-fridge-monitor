@@ -1,18 +1,19 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { describeProblem, formatDateTime, formatTemp } from '../../../shared/format.ts';
+import { panelClass, textLinkClass } from '../../components/controls.ts';
 import { ExcursionTable } from '../../components/ExcursionTable.tsx';
 import { GapList } from '../../components/GapList.tsx';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
-import { api } from '../../lib/api.ts';
-import { useApi } from '../../lib/useApi.ts';
+import { queries } from '../../lib/queries.ts';
 import { TempChart } from './TempChart.tsx';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-3 md:p-4">
-      <h2 className="mb-2 font-semibold">{title}</h2>
+    <section className={panelClass}>
+      <h2 className="mb-3 font-semibold tracking-tight">{title}</h2>
       {children}
     </section>
   );
@@ -21,11 +22,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function FridgePage() {
   const id = Number(useParams().id);
   const period = usePeriodFromUrl();
-  const { data, error } = useApi(`fridge-${id}-${period?.from}-${period?.to}`, () =>
-    api.fridge(id, period),
-  );
+  const { data, error } = useQuery({
+    ...queries.fridge(id, period),
+    // A new period of this fridge keeps the chart up while it loads. Another fridge does not.
+    placeholderData: (previous) => (previous?.fridge.id === id ? previous : undefined),
+  });
   if (error) {
-    return <ErrorMessage message={error} />;
+    return <ErrorMessage message={error.message} />;
   }
   if (!data) {
     return <Loading />;
@@ -35,24 +38,26 @@ export function FridgePage() {
   const sustained = analysis.excursions.filter((excursion) => !excursion.brief);
   return (
     <div className="space-y-4">
-      <Link to="/" className="text-sm text-blue-700">
+      <Link to="/" className={`text-sm ${textLinkClass}`}>
         ← All fridges
       </Link>
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className={`${panelClass} flex flex-wrap items-start justify-between gap-4`}>
         <div>
-          <p className="text-sm text-slate-500">{fridge.branch}</p>
-          <h1 className="text-2xl font-bold">{fridge.name}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+          <p className="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
+            {fridge.branch}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight">{fridge.name}</h1>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
             <StatusBadge status={analysis.status} />
             {describeProblem(analysis, fridge.limitC)}
           </p>
         </div>
-        <div className="text-right">
-          <p className="text-3xl font-semibold tabular-nums">
+        <div className="rounded-2xl bg-slate-50 px-4 py-3 text-right">
+          <p className="text-3xl font-semibold tracking-tight tabular-nums">
             {formatTemp(analysis.latest?.tempC ?? null)}
           </p>
           {analysis.latest && (
-            <p className="text-xs text-slate-500">{formatDateTime(analysis.latest.ts)}</p>
+            <p className="mt-1 text-xs text-slate-500">{formatDateTime(analysis.latest.ts)}</p>
           )}
         </div>
       </header>
@@ -134,7 +139,7 @@ export function FridgePage() {
             ))}
           </ul>
         )}
-        <Link to="/settings" className="mt-2 inline-block text-sm text-blue-700">
+        <Link to="/settings" className={`mt-3 inline-block text-sm ${textLinkClass}`}>
           Change in Settings
         </Link>
       </Section>

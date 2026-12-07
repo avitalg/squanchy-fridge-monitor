@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Period } from '../../shared/types.ts';
+import { fieldClass, labelClass, primaryButtonClass } from './controls.ts';
 
 /** From/to days, kept in the URL (`?from=…&to=…`) so a page can be bookmarked or shared. */
 export function PeriodPicker({ period }: { period: Period | null }) {
@@ -17,32 +18,30 @@ export function PeriodPicker({ period }: { period: Period | null }) {
   };
 
   return (
-    <form onSubmit={apply} className="flex flex-wrap items-end gap-2 print:hidden">
-      <label className="flex flex-col text-xs font-medium text-slate-600">
+    <form onSubmit={apply} className="flex flex-wrap items-end gap-3 print:hidden">
+      <label className={labelClass}>
         From
         <input
           type="date"
           value={from}
           max={to || undefined}
           onChange={(event) => setFrom(event.target.value)}
-          className="mt-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900"
+          className={fieldClass}
           required
         />
       </label>
-      <label className="flex flex-col text-xs font-medium text-slate-600">
+      <label className={labelClass}>
         To
         <input
           type="date"
           value={to}
           min={from || undefined}
           onChange={(event) => setTo(event.target.value)}
-          className="mt-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900"
+          className={fieldClass}
           required
         />
       </label>
-      <button className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white">
-        Show
-      </button>
+      <button className={primaryButtonClass}>Show</button>
     </form>
   );
 }

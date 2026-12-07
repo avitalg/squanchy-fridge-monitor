@@ -12,30 +12,84 @@ const FridgePage = lazy(() =>
 );
 
 const LINKS = [
-  { to: '/', label: 'Fridges' },
-  { to: '/upload', label: 'Upload' },
-  { to: '/report', label: 'Report' },
-  { to: '/settings', label: 'Settings' },
-];
+  { to: '/', label: 'Fridges', icon: 'fridges' },
+  { to: '/upload', label: 'Upload', icon: 'upload' },
+  { to: '/report', label: 'Report', icon: 'report' },
+  { to: '/settings', label: 'Settings', icon: 'settings' },
+] as const;
+
+const iconProps = {
+  viewBox: '0 0 24 24',
+  className: 'size-5',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.8,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  'aria-hidden': true,
+};
+
+function NavIcon({ name }: { name: (typeof LINKS)[number]['icon'] }) {
+  if (name === 'fridges') {
+    return (
+      <svg {...iconProps}>
+        <rect x="5" y="3" width="14" height="18" rx="2" />
+        <path d="M5 11h14M9 7v2M9 15v2" />
+      </svg>
+    );
+  }
+  if (name === 'upload') {
+    return (
+      <svg {...iconProps}>
+        <path d="M12 16V5M8 8.5 12 4.5 16 8.5" />
+        <path d="M5 16.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5" />
+      </svg>
+    );
+  }
+  if (name === 'report') {
+    return (
+      <svg {...iconProps}>
+        <path d="M7 3.5h7l5 5V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" />
+        <path d="M14 3.5V9h5.5M8.5 13h7M8.5 16.5h5" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...iconProps}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M5.8 5.8l1.4 1.4M16.8 16.8l1.4 1.4M18.2 5.8l-1.4 1.4M7.2 16.8l-1.4 1.4" />
+    </svg>
+  );
+}
 
 function NotFound() {
-  return <p className="py-10 text-center text-slate-500">This page does not exist.</p>;
+  return <p className="py-16 text-center text-sm text-slate-500">This page does not exist.</p>;
 }
 
 export function App() {
-  const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
-
   return (
-    <div className="min-h-dvh bg-slate-50 pb-16 text-slate-900 md:pb-0 print:bg-white print:pb-0">
-      <header className="border-b border-slate-200 bg-white print:hidden">
+    <div className="min-h-dvh bg-slate-100 text-slate-900 antialiased pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0 print:bg-white print:pb-0">
+      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur print:hidden">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-          <span className="font-bold">
-            Squanchy Bakery <span className="font-normal text-slate-500">· Fridges</span>
+          <span className="flex items-center gap-2 font-semibold tracking-tight">
+            <span className="grid size-7 place-items-center rounded-lg bg-slate-900 text-xs font-bold text-white">
+              S
+            </span>
+            Squanchy
+            <span className="hidden font-normal text-slate-500 sm:inline">Fridges</span>
           </span>
           <nav className="hidden gap-1 md:flex">
             {LINKS.map((link) => (
-              <NavLink key={link.to} to={link.to} end className={linkClass}>
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end
+                className={({ isActive }) =>
+                  `rounded-full px-3 py-1.5 text-sm font-medium ${
+                    isActive ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+                  }`
+                }
+              >
                 {link.label}
               </NavLink>
             ))}
@@ -43,7 +97,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-4 md:py-6">
+      <main className="mx-auto max-w-5xl px-4 py-5 md:py-8">
         <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/" element={<OverviewPage />} />
@@ -56,17 +110,26 @@ export function App() {
         </Suspense>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden">
         {LINKS.map((link) => (
           <NavLink
             key={link.to}
             to={link.to}
             end
             className={({ isActive }) =>
-              `py-3 text-center text-sm font-medium ${isActive ? 'text-slate-900' : 'text-slate-500'}`
+              `flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${
+                isActive ? 'text-slate-900' : 'text-slate-500'
+              }`
             }
           >
-            {link.label}
+            {({ isActive }) => (
+              <>
+                <span className={`rounded-xl p-1 ${isActive ? 'bg-slate-100' : ''}`}>
+                  <NavIcon name={link.icon} />
+                </span>
+                {link.label}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

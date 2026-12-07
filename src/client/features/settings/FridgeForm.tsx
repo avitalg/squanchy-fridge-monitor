@@ -1,4 +1,10 @@
 import { type FormEvent, useState } from 'react';
+import {
+  fieldClass,
+  labelClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '../../components/controls.ts';
 import type { FridgeFormValues } from '../../lib/api.ts';
 
 interface Props {
@@ -8,9 +14,6 @@ interface Props {
   onSubmit: (values: FridgeFormValues) => Promise<void>;
   onCancel?: () => void;
 }
-
-const inputClass =
-  'mt-1 w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900';
 
 export function FridgeForm({ initial, branches, submitLabel, onSubmit, onCancel }: Props) {
   const [values, setValues] = useState<FridgeFormValues>(
@@ -32,14 +35,14 @@ export function FridgeForm({ initial, branches, submitLabel, onSubmit, onCancel 
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-2 sm:grid-cols-[1fr_1fr_6rem_auto] sm:items-end">
-      <label className="text-xs font-medium text-slate-600">
+    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1fr_6rem_auto] sm:items-end">
+      <label className={labelClass}>
         Branch
         <input
           list="branches"
           value={values.branch}
           onChange={(event) => setValues({ ...values, branch: event.target.value })}
-          className={inputClass}
+          className={`${fieldClass} w-full`}
           required
         />
         <datalist id="branches">
@@ -48,36 +51,30 @@ export function FridgeForm({ initial, branches, submitLabel, onSubmit, onCancel 
           ))}
         </datalist>
       </label>
-      <label className="text-xs font-medium text-slate-600">
+      <label className={labelClass}>
         Fridge
         <input
           value={values.name}
           onChange={(event) => setValues({ ...values, name: event.target.value })}
-          className={inputClass}
+          className={`${fieldClass} w-full`}
           required
         />
       </label>
-      <label className="text-xs font-medium text-slate-600">
+      <label className={labelClass}>
         Limit °C
         <input
           type="number"
           step="0.5"
           value={values.limitC}
           onChange={(event) => setValues({ ...values, limitC: Number(event.target.value) })}
-          className={inputClass}
+          className={`${fieldClass} w-full`}
           required
         />
       </label>
       <div className="flex gap-2">
-        <button className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white">
-          {submitLabel}
-        </button>
+        <button className={primaryButtonClass}>{submitLabel}</button>
         {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
-          >
+          <button type="button" onClick={onCancel} className={secondaryButtonClass}>
             Cancel
           </button>
         )}

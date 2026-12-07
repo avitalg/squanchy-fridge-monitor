@@ -1,5 +1,8 @@
 import type {
+  Assignment,
+  FridgeInfo,
   FridgePage,
+  LoggerInfo,
   Overview,
   Period,
   Report,
@@ -23,7 +26,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const text = await response.text();
   const body = text === '' ? undefined : JSON.parse(text);
   if (!response.ok) {
-    throw new Error(body?.error ?? `Request failed (${response.status})`);
+    // Errors are RFC 9457 problem details: `detail` says what went wrong.
+    throw new Error(body?.detail ?? body?.title ?? `Request failed (${response.status})`);
   }
   return body as T;
 }
@@ -43,19 +47,26 @@ const periodQuery = (period?: Period, extra: Record<string, string | undefined> 
 };
 
 export const api = {
-  overview: () => request<Overview>('/overview'),
+  overview: (period?: Period) => request<Overview>(`/overview${periodQuery(period)}`),
   fridge: (id: number, period?: Period) =>
-    request<FridgePage>(`/fridges/${id}${periodQuery(period)}`),
+    request<FridgePage>(`/fridges/${id}/readings${periodQuery(period)}`),
   report: (period?: Period, branch?: string) =>
     request<Report>(`/report${periodQuery(period, { branch })}`),
-  settings: () => request<SettingsData>('/settings'),
+  settings: async (): Promise<SettingsData> => {
+    const [fridges, loggers] = await Promise.all([
+      request<FridgeInfo[]>('/fridges'),
+      request<LoggerInfo[]>('/loggers'),
+    ]);
+    return { fridges, loggers };
+  },
   upload: (files: UploadFileInput[], dryRun: boolean) =>
     send<UploadResult>('POST', `/uploads${dryRun ? '?dryRun=true' : ''}`, { files }),
-  createFridge: (values: FridgeFormValues) => send<{ id: number }>('POST', '/fridges', values),
+  createFridge: (values: FridgeFormValues) => send<FridgeInfo>('POST', '/fridges', values),
   updateFridge: (id: number, values: FridgeFormValues) =>
     send<void>('PUT', `/fridges/${id}`, values),
   deleteFridge: (id: number) => request<void>(`/fridges/${id}`, { method: 'DELETE' }),
-  saveLogger: (id: string, unit: Unit) => send<void>('PUT', `/loggers/${id}`, { unit }),
+  saveLogger: (id: string, unit: Unit) =>
+    send<LoggerInfo | undefined>('PUT', `/loggers/${id}`, { unit }),
   assignLogger: (loggerId: string, fridgeId: number, start: string) =>
-    send<void>('POST', '/assignments', { loggerId, fridgeId, start }),
+    send<Assignment>('POST', '/assignments', { loggerId, fridgeId, start }),
 };

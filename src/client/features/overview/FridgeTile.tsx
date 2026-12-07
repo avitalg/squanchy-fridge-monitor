@@ -3,7 +3,7 @@ import type { FridgeSummary } from '../../../shared/types.ts';
 import { describeProblem, formatTemp } from '../../../shared/format.ts';
 import { STATUS_LABEL, STATUS_STYLE } from '../../components/status.ts';
 
-export function FridgeTile({ fridge }: { fridge: FridgeSummary }) {
+export function FridgeTile({ fridge, to }: { fridge: FridgeSummary; to?: string }) {
   const { analysis } = fridge;
   const problem =
     fridge.loggerId === null && analysis.latest === null
@@ -12,24 +12,24 @@ export function FridgeTile({ fridge }: { fridge: FridgeSummary }) {
 
   return (
     <Link
-      to={`/fridges/${fridge.id}`}
+      to={to ?? `/fridges/${fridge.id}`}
       aria-label={`${fridge.name}: ${STATUS_LABEL[analysis.status]}. ${problem}`}
-      className={`block rounded-lg border border-l-4 border-slate-200 p-3 shadow-sm transition active:scale-[0.99] hover:shadow ${STATUS_STYLE[analysis.status].card}`}
+      className={`block rounded-2xl border border-l-4 border-slate-200 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 ${STATUS_STYLE[analysis.status].card}`}
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="flex items-center gap-2 font-semibold">
+      <div className="flex items-start justify-between gap-3">
+        <span className="flex items-center gap-2 font-semibold tracking-tight">
           <span
             className={`size-2.5 shrink-0 rounded-full ${STATUS_STYLE[analysis.status].dot}`}
             aria-hidden
           />
           {fridge.name}
         </span>
-        <span className="text-xl font-semibold tabular-nums">
+        <span className="text-2xl leading-none font-semibold tracking-tight tabular-nums">
           {formatTemp(analysis.latest?.tempC ?? null)}
         </span>
       </div>
-      <p className="mt-1 text-sm text-slate-700">{problem}</p>
-      <p className="mt-1 text-xs text-slate-500">
+      <p className="mt-3 text-sm leading-snug text-slate-700">{problem}</p>
+      <p className="mt-2 text-xs text-slate-500">
         {fridge.loggerId ?? 'No logger'} · limit {fridge.limitC}°C
       </p>
     </Link>
