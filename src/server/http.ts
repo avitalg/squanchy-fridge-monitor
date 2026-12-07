@@ -12,7 +12,7 @@ export class HttpError extends Error {
 }
 
 /** An error response as RFC 9457 problem details: `{ type, title, status, detail }`. */
-export function sendProblem(response: Response, status: number, detail: string): void {
+function sendProblem(response: Response, status: number, detail: string): void {
   response
     .status(status)
     .type('application/problem+json')
@@ -59,7 +59,6 @@ export function onlyAllow(...methods: string[]): RequestHandler {
   };
 }
 
-/** A request with a body must send it as JSON. */
 export const requireJsonBody: RequestHandler = (request, _response, next) => {
   if (request.is('application/json') === false) {
     throw new HttpError(415, 'Send the body as JSON (Content-Type: application/json)');

@@ -1,40 +1,22 @@
 import type { Reading } from '../../../shared/types.ts';
 import { type Db, inTransaction } from '../../db.ts';
 
-const INSERT_BATCH = 100;
+const BATCH_SIZE = 100;
 
-const insertSql = (rowCount: number): string =>
-  `INSERT OR IGNORE INTO readings (logger_id, ts, temp_c) VALUES ${Array.from(
-    { length: rowCount },
-    () => '(?, ?, ?)',
-  ).join(', ')}`;
-
-const bindReadings = (loggerId: string, readings: Reading[], start: number, count: number) =>
-  readings.slice(start, start + count).flatMap((reading) => [loggerId, reading.ts, reading.tempC]);
-
-function runInsert(db: Db, loggerId: string, readings: Reading[], start: number, count: number) {
-  const inserted = db
-    .prepare(insertSql(count))
-    .run(...bindReadings(loggerId, readings, start, count));
-  return Number(inserted.changes);
-}
-
-function insertAll(db: Db, loggerId: string, readings: Reading[]): number {
-  let saved = 0;
-  let start = 0;
-  while (start + INSERT_BATCH <= readings.length) {
-    saved += runInsert(db, loggerId, readings, start, INSERT_BATCH);
-    start += INSERT_BATCH;
-  }
-  if (start < readings.length) {
-    saved += runInsert(db, loggerId, readings, start, readings.length - start);
-  }
-  return saved;
-}
+const insertSql = (rows: number): string =>
+  `INSERT OR IGNORE INTO readings (logger_id, ts, temp_c) VALUES ${Array(rows).fill('(?, ?, ?)').join(', ')}`;
 
 /** Saves readings, skipping ones already stored. Returns how many were new. */
 export function insertReadings(db: Db, loggerId: string, readings: Reading[]): number {
-  return inTransaction(db, () => insertAll(db, loggerId, readings));
+  return inTransaction(db, () => {
+    let saved = 0;
+    for (let start = 0; start < readings.length; start += BATCH_SIZE) {
+      const batch = readings.slice(start, start + BATCH_SIZE);
+      const values = batch.flatMap((reading) => [loggerId, reading.ts, reading.tempC]);
+      saved += Number(db.prepare(insertSql(batch.length)).run(...values).changes);
+    }
+    return saved;
+  });
 }
 
 export function storedTimestamps(
@@ -49,50 +31,28 @@ export function storedTimestamps(
   return new Set(rows.map((row) => row.ts));
 }
 
-interface AssignmentWindow {
-  loggerId: string;
-  start: string;
-  end: string | null;
-}
-
-function assignmentWindows(db: Db, fridgeId: number, from: string, to: string): AssignmentWindow[] {
-  return db
+/** A fridge's readings in [from, to), from whichever logger was in it at the time. */
+export function fridgeReadings(db: Db, fridgeId: number, from: string, to: string): Reading[] {
+  const assignments = db
     .prepare(
       `SELECT logger_id AS loggerId, start_ts AS start, end_ts AS "end"
        FROM assignments
        WHERE fridge_id = ? AND start_ts < ? AND (end_ts IS NULL OR end_ts > ?)
        ORDER BY start_ts`,
     )
-    .all(fridgeId, to, from) as unknown as AssignmentWindow[];
-}
-
-function clipped(
-  span: AssignmentWindow,
-  from: string,
-  to: string,
-): { start: string; end: string } | null {
-  const start = span.start > from ? span.start : from;
-  const end = span.end !== null && span.end < to ? span.end : to;
-  return start >= end ? null : { start, end };
-}
-
-/**
- * A fridge's readings in [from, to), from whichever logger was in it at the time.
- * Each assignment is a primary-key range on (logger_id, ts), then the pieces are sorted.
- */
-export function fridgeReadings(db: Db, fridgeId: number, from: string, to: string): Reading[] {
+    .all(fridgeId, to, from) as unknown as {
+    loggerId: string;
+    start: string;
+    end: string | null;
+  }[];
   const select = db.prepare(
-    `SELECT ts, temp_c AS tempC FROM readings
-     WHERE logger_id = ? AND ts >= ? AND ts < ?
-     ORDER BY ts`,
+    'SELECT ts, temp_c AS tempC FROM readings WHERE logger_id = ? AND ts >= ? AND ts < ? ORDER BY ts',
   );
-  // Assignments of one fridge never overlap and come in time order, so the pieces are in order.
-  return assignmentWindows(db, fridgeId, from, to).flatMap((span) => {
-    const range = clipped(span, from, to);
-    if (range === null) {
-      return [];
-    }
-    return select.all(span.loggerId, range.start, range.end) as unknown as Reading[];
+  // A fridge's assignments never overlap and come in time order, so the pieces join in order.
+  return assignments.flatMap((assignment) => {
+    const start = assignment.start > from ? assignment.start : from;
+    const end = assignment.end !== null && assignment.end < to ? assignment.end : to;
+    return select.all(assignment.loggerId, start, end) as unknown as Reading[];
   });
 }
 

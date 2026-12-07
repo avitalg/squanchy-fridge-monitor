@@ -1,4 +1,4 @@
-import { type RequestHandler, Router } from 'express';
+import { Router } from 'express';
 import type { Period } from '../../../shared/types.ts';
 import type { Db } from '../../db.ts';
 import { parseTimestamp } from '../../domain/parseTimestamp.ts';
@@ -27,40 +27,39 @@ function parsePeriod(query: Record<string, unknown>): Period | undefined {
   return { from: query.from, to: query.to };
 }
 
-function overviewHandler(db: Db): RequestHandler {
-  return (request, response) => {
-    response.json(getOverview(db, parsePeriod(request.query)));
-  };
-}
-
-function fridgePageHandler(db: Db): RequestHandler {
-  return (request, response) => {
-    const page = getFridgePage(db, requireId(request.params.id), parsePeriod(request.query));
-    if (page === undefined) {
-      throw new HttpError(404, 'Fridge not found');
-    }
-    response.json(page);
-  };
-}
-
-function reportBranch(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
-
-function reportHandler(db: Db): RequestHandler {
-  return (request, response) => {
-    const period = parsePeriod(request.query) ?? defaultPeriod(db);
-    if (period === null) {
-      throw new HttpError(400, 'Choose dates for the report');
-    }
-    response.json(getReport(db, period, reportBranch(request.query.branch)));
-  };
-}
-
 export function monitoringRouter(db: Db): Router {
   const router = Router();
-  router.route('/overview').get(overviewHandler(db)).all(onlyAllow('GET'));
-  router.route('/fridges/:id/readings').get(fridgePageHandler(db)).all(onlyAllow('GET'));
-  router.route('/report').get(reportHandler(db)).all(onlyAllow('GET'));
+
+  router
+    .route('/overview')
+    .get((request, response) => {
+      response.json(getOverview(db, parsePeriod(request.query)));
+    })
+    .all(onlyAllow('GET'));
+
+  // A fridge's readings for a period, with their analysis and the loggers it had.
+  router
+    .route('/fridges/:id/readings')
+    .get((request, response) => {
+      const page = getFridgePage(db, requireId(request.params.id), parsePeriod(request.query));
+      if (page === undefined) {
+        throw new HttpError(404, 'Fridge not found');
+      }
+      response.json(page);
+    })
+    .all(onlyAllow('GET'));
+
+  router
+    .route('/report')
+    .get((request, response) => {
+      const period = parsePeriod(request.query) ?? defaultPeriod(db);
+      if (period === null) {
+        throw new HttpError(400, 'Choose dates for the report');
+      }
+      const branch = typeof request.query.branch === 'string' ? request.query.branch : '';
+      response.json(getReport(db, period, branch || undefined));
+    })
+    .all(onlyAllow('GET'));
+
   return router;
 }

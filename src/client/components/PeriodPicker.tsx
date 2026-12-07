@@ -46,7 +46,6 @@ export function PeriodPicker({ period }: { period: Period | null }) {
   );
 }
 
-/** The period from the URL, if both days are there. */
 export function usePeriodFromUrl(): Period | undefined {
   const [searchParams] = useSearchParams();
   const from = searchParams.get('from');

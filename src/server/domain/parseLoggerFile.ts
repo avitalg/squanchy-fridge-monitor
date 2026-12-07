@@ -1,6 +1,6 @@
 import Papa from 'papaparse';
 import type { Unit } from '../../shared/types.ts';
-import { detectDateOrder, parseTimestamp, type DateOrder } from './parseTimestamp.ts';
+import { detectDateOrder, parseTimestamp } from './parseTimestamp.ts';
 
 export interface RawReading {
   ts: string;
@@ -26,7 +26,7 @@ const CELSIUS = /°\s*C\b|\(\s*C\s*\)|celsius|\bdeg\s*C\b/i;
 const isDateLike = (cell: string): boolean =>
   parseTimestamp(cell, 'dmy') !== null || parseTimestamp(cell, 'mdy') !== null;
 
-/** `3.8`, `3,8`, `+3.8`, `3.8 °C`, `3.8C`. The unit in a cell is ignored: the header or Settings decide it. */
+/** `3.8`, `3,8`, `+3.8`, `3.8 °C`, `3.8C`. A unit in the cell is ignored: the header or Settings decide. */
 const TEMP_CELL = /^([+-]?\d+(?:[.,]\d+)?)\s*(?:°\s*)?[CF]?$/i;
 
 function parseNumber(cell: string): number | null {
@@ -62,143 +62,74 @@ function findUnit(text: string): Unit | null {
   return CELSIUS.test(text) ? 'C' : null;
 }
 
-function parseRows(content: string): string[][] {
-  const lines = content.split(/\r?\n/).filter((line) => line.trim() !== '');
-  return Papa.parse<string[]>(lines.join('\n'), {
-    delimiter: guessDelimiter(lines),
-    skipEmptyLines: 'greedy',
-  }).data.map((row) => row.map((cell) => cell.trim()));
-}
-
-// Not Math.max(...lengths): spreading a long file's rows overflows the call stack.
-const columnCount = (rows: string[][]): number =>
-  rows.reduce((widest, row) => Math.max(widest, row.length), 0);
-
-const cells = (rows: string[][], column: number, from = 0): string[] =>
-  rows.slice(from).map((row) => row[column] ?? '');
-
-function mostDateColumn(rows: string[][]): number {
-  const scores = Array.from(
-    { length: columnCount(rows) },
-    (_, column) => cells(rows, column).filter(isDateLike).length,
-  );
-  return indexOfMax(scores);
-}
-
-function otherColumns(rows: string[][], skip: number[]): number[] {
-  return Array.from({ length: columnCount(rows) }, (_, column) => column).filter(
-    (column) => !skip.includes(column),
-  );
-}
-
-function clockColumn(rows: string[][], time: number, from: number): number | undefined {
-  const dataRows = rows.length - from;
-  return otherColumns(rows, [time]).find(
-    (column) =>
-      cells(rows, column, from).filter((cell) => CLOCK_ONLY.test(cell)).length > dataRows / 2,
-  );
-}
-
-function numericCount(rows: string[][], column: number, from: number): number {
-  return cells(rows, column, from).filter((cell) => parseNumber(cell) !== null).length;
-}
-
-function tempColumn(
-  rows: string[][],
-  time: number,
-  clock: number | undefined,
-  from: number,
-): number | undefined {
-  const header = rows[from - 1] ?? [];
-  const candidates = otherColumns(rows, clock === undefined ? [time] : [time, clock]);
-  const named = candidates.find(
-    (column) => TEMP_HEADER.test(header[column] ?? '') && numericCount(rows, column, from) > 0,
-  );
-  const counts = candidates.map((column) => numericCount(rows, column, from));
-  return named ?? candidates[indexOfMax(counts)];
-}
-
-interface LocatedFile {
-  from: number;
-  time: number;
-  clock?: number;
-  temp?: number;
-  preamble: string;
-}
-
-function locateColumns(rows: string[][]): LocatedFile | null {
-  const time = mostDateColumn(rows);
-  const from = rows.findIndex((row) => isDateLike(row[time] ?? ''));
-  if (from === -1) {
-    return null;
-  }
-  const clock = clockColumn(rows, time, from);
-  return {
-    from,
-    time,
-    clock,
-    temp: tempColumn(rows, time, clock, from),
-    preamble: rows.slice(0, from).flat().join(' '),
-  };
-}
-
-const joinedTime = (row: string[], time: number, clock: number | undefined): string =>
-  [row[time], clock === undefined ? '' : row[clock]].join(' ');
-
-const tempCell = (row: string[] | undefined, column: number | undefined): string =>
-  column === undefined || row === undefined ? '' : (row[column] ?? '');
-
-function rememberReading(
-  byTime: Map<string, RawReading>,
-  text: string,
-  order: DateOrder,
-  cell: string,
-): 'bad' | 'duplicate' | 'kept' {
-  const ts = parseTimestamp(text, order);
-  if (ts === null) {
-    return 'bad';
-  }
-  if (byTime.has(ts)) {
-    return 'duplicate';
-  }
-  byTime.set(ts, { ts, value: parseNumber(cell) });
-  return 'kept';
-}
-
-function readingsFrom(
-  rows: string[][],
-  located: LocatedFile,
-): Pick<ParsedLoggerFile, 'readings' | 'badRows' | 'duplicates'> {
-  const texts = rows.slice(located.from).map((row) => joinedTime(row, located.time, located.clock));
-  const order = detectDateOrder(texts);
-  const byTime = new Map<string, RawReading>();
-  const outcomes = texts.map((text, index) =>
-    rememberReading(byTime, text, order, tempCell(rows[located.from + index], located.temp)),
-  );
-  return {
-    readings: [...byTime.values()].sort((a, b) => a.ts.localeCompare(b.ts)),
-    badRows: outcomes.filter((outcome) => outcome === 'bad').length,
-    duplicates: outcomes.filter((outcome) => outcome === 'duplicate').length,
-  };
-}
-
-function emptyFile(loggerId: string | null): ParsedLoggerFile {
-  return { loggerId, headerUnit: null, readings: [], badRows: 0, duplicates: 0 };
-}
-
 /**
  * Reads one logger export. Columns are found by what is in them, not where they are:
  * the column with the most dates is the time, the temperature column is the numeric
  * one (preferring a header that says "temp" or "°").
  */
 export function parseLoggerFile(fileName: string, content: string): ParsedLoggerFile {
-  const rows = parseRows(content);
-  const located = locateColumns(rows);
-  const loggerId = findLoggerId(fileName, located?.preamble ?? content);
-  if (located === null) {
-    return emptyFile(loggerId);
+  const lines = content.split(/\r?\n/).filter((line) => line.trim() !== '');
+  const rows = Papa.parse<string[]>(lines.join('\n'), {
+    delimiter: guessDelimiter(lines),
+    skipEmptyLines: 'greedy',
+  }).data.map((row) => row.map((cell) => cell.trim()));
+
+  // Not Math.max(...lengths): spreading a long file's rows overflows the call stack.
+  const columnCount = rows.reduce((widest, row) => Math.max(widest, row.length), 0);
+  const columns = Array.from({ length: columnCount }, (_, index) => index);
+  const cellsOf = (column: number, from = 0): string[] =>
+    rows.slice(from).map((row) => row[column] ?? '');
+
+  const timeColumn = indexOfMax(columns.map((c) => cellsOf(c).filter(isDateLike).length));
+  const firstDataRow = rows.findIndex((row) => isDateLike(row[timeColumn] ?? ''));
+  const preamble = rows.slice(0, Math.max(firstDataRow, 0)).flat().join(' ');
+  const loggerId = findLoggerId(fileName, firstDataRow === -1 ? content : preamble);
+
+  if (firstDataRow === -1) {
+    return { loggerId, headerUnit: null, readings: [], badRows: 0, duplicates: 0 };
   }
-  return { loggerId, headerUnit: findUnit(located.preamble), ...readingsFrom(rows, located) };
+
+  const dataRowCount = rows.length - firstDataRow;
+  const otherColumns = columns.filter((column) => column !== timeColumn);
+  const clockColumn = otherColumns.find(
+    (column) =>
+      cellsOf(column, firstDataRow).filter((cell) => CLOCK_ONLY.test(cell)).length >
+      dataRowCount / 2,
+  );
+  const header = rows[firstDataRow - 1] ?? [];
+  const valueColumns = otherColumns.filter((column) => column !== clockColumn);
+  const numericCounts = valueColumns.map(
+    (column) => cellsOf(column, firstDataRow).filter((cell) => parseNumber(cell) !== null).length,
+  );
+  const tempColumn =
+    valueColumns.find(
+      (column, index) => TEMP_HEADER.test(header[column] ?? '') && numericCounts[index] > 0,
+    ) ?? valueColumns[indexOfMax(numericCounts)];
+
+  const timeTexts = rows
+    .slice(firstDataRow)
+    .map((row) => [row[timeColumn], clockColumn === undefined ? '' : row[clockColumn]].join(' '));
+  const order = detectDateOrder(timeTexts);
+
+  let badRows = 0;
+  const byTime = new Map<string, RawReading>();
+  let duplicates = 0;
+  timeTexts.forEach((timeText, index) => {
+    const ts = parseTimestamp(timeText, order);
+    if (ts === null) {
+      badRows += 1;
+      return;
+    }
+    if (byTime.has(ts)) {
+      duplicates += 1;
+      return;
+    }
+    const cell = tempColumn === undefined ? '' : (rows[firstDataRow + index][tempColumn] ?? '');
+    byTime.set(ts, { ts, value: parseNumber(cell) });
+  });
+
+  const readings = [...byTime.values()].sort((a, b) => a.ts.localeCompare(b.ts));
+  return { loggerId, headerUnit: findUnit(preamble), readings, badRows, duplicates };
 }
 
 export function toCelsius(value: number | null, unit: Unit): number | null {

@@ -34,53 +34,14 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS assignments_by_logger ON assignments (logger_id, start_ts);
 `;
 
-function readingsLinkLoggers(db: Db): boolean {
-  const links = db.prepare('PRAGMA foreign_key_list(readings)').all() as { table: string }[];
-  return links.some((link) => link.table === 'loggers');
-}
-
-function rebuildReadingsTable(db: Db): void {
-  db.exec(`
-    CREATE TABLE readings_next (
-      logger_id TEXT NOT NULL REFERENCES loggers (id),
-      ts        TEXT NOT NULL,
-      temp_c    REAL,
-      PRIMARY KEY (logger_id, ts)
-    ) WITHOUT ROWID;
-    INSERT INTO readings_next (logger_id, ts, temp_c)
-      SELECT logger_id, ts, temp_c FROM readings;
-    DROP TABLE readings;
-    ALTER TABLE readings_next RENAME TO readings;
-  `);
-}
-
-/** Databases created before readings referenced loggers keep their rows and gain the key. */
-function ensureReadingsForeignKey(db: Db): void {
-  if (readingsLinkLoggers(db)) {
-    return;
-  }
-  // foreign_keys cannot change inside a transaction, so this stays outside inTransaction.
-  db.exec('PRAGMA foreign_keys = OFF;');
-  try {
-    inTransaction(db, () => rebuildReadingsTable(db));
-  } finally {
-    db.exec('PRAGMA foreign_keys = ON;');
-  }
-}
-
-function configure(db: Db): void {
+export function openDb(path: string): Db {
+  const db = new DatabaseSync(path);
   db.exec('PRAGMA foreign_keys = ON;');
-  // These pragmas return a row, so they cannot go through exec().
+  // WAL lets the phone read while an upload writes. These pragmas return a row, so not exec().
   db.prepare('PRAGMA journal_mode = WAL').get();
   db.prepare('PRAGMA busy_timeout = 5000').get();
   db.prepare('PRAGMA synchronous = NORMAL').get();
-}
-
-export function openDb(path: string): Db {
-  const db = new DatabaseSync(path);
-  configure(db);
   db.exec(SCHEMA);
-  ensureReadingsForeignKey(db);
   return db;
 }
 

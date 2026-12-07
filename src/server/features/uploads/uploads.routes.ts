@@ -24,7 +24,7 @@ function parseFiles(body: unknown): UploadFileInput[] {
 export function uploadsRouter(db: Db): Router {
   const router = Router();
 
-  // ?dryRun=true parses and previews without saving.
+  // ?dryRun=true previews the files without saving them.
   router
     .route('/uploads')
     .post((request, response) => {

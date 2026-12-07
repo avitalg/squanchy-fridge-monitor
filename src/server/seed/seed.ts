@@ -3,7 +3,7 @@ import { type Db, inTransaction } from '../db.ts';
 import { insertFridge } from '../features/settings/fridges.repository.ts';
 import { assignLogger, saveLogger } from '../features/settings/loggers.repository.ts';
 
-export interface SeedFridge {
+interface SeedFridge {
   branch: string;
   name: string;
   loggerId: string;
@@ -11,7 +11,7 @@ export interface SeedFridge {
 }
 
 /** Made up, apart from the four branches, fridges and loggers in Summer's email. */
-export const SEED_FRIDGES: SeedFridge[] = [
+const SEED_FRIDGES: SeedFridge[] = [
   { branch: 'Jerusalem', name: 'Dairy', loggerId: 'TL-0512' },
   { branch: 'Jerusalem', name: 'Walk-in', loggerId: 'TL-0513' },
   { branch: 'Tel Aviv', name: 'Walk-in', loggerId: 'TL-0417' },
@@ -35,34 +35,15 @@ export const SEED_FRIDGES: SeedFridge[] = [
   { branch: 'Eilat', name: 'Dairy', loggerId: 'TL-0711' },
 ];
 
-export const SEED_START = '2026-09-01T00:00:00';
+const SEED_START = '2026-09-01T00:00:00';
 
 /** "We moved one of the Tel Aviv loggers into the new display fridge last week." */
-export const TEL_AVIV_MOVE = {
+const TEL_AVIV_MOVE = {
   loggerId: 'TL-0417',
   branch: 'Tel Aviv',
   name: 'Display 2',
   start: '2026-09-17T06:00:00',
 };
-
-function addSeededFridge(db: Db, fridge: SeedFridge, start: string): void {
-  const id = insertFridge(db, { branch: fridge.branch, name: fridge.name, limitC: 5 });
-  saveLogger(db, fridge.loggerId, fridge.unit ?? 'C');
-  assignLogger(db, fridge.loggerId, id, start);
-}
-
-function seedFridges(db: Db): void {
-  SEED_FRIDGES.forEach((fridge) => addSeededFridge(db, fridge, SEED_START));
-  addSeededFridge(
-    db,
-    {
-      branch: TEL_AVIV_MOVE.branch,
-      name: TEL_AVIV_MOVE.name,
-      loggerId: TEL_AVIV_MOVE.loggerId,
-    },
-    TEL_AVIV_MOVE.start,
-  );
-}
 
 /** Fills an empty database with Squanchy Bakery's fridges and loggers. */
 export function seedIfEmpty(db: Db): void {
@@ -70,5 +51,17 @@ export function seedIfEmpty(db: Db): void {
   if (count > 0) {
     return;
   }
-  inTransaction(db, () => seedFridges(db));
+  inTransaction(db, () => {
+    SEED_FRIDGES.forEach((fridge) => {
+      const id = insertFridge(db, { branch: fridge.branch, name: fridge.name, limitC: 5 });
+      saveLogger(db, fridge.loggerId, fridge.unit ?? 'C');
+      assignLogger(db, fridge.loggerId, id, SEED_START);
+    });
+    const displayId = insertFridge(db, {
+      branch: TEL_AVIV_MOVE.branch,
+      name: TEL_AVIV_MOVE.name,
+      limitC: 5,
+    });
+    assignLogger(db, TEL_AVIV_MOVE.loggerId, displayId, TEL_AVIV_MOVE.start);
+  });
 }
