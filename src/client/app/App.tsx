@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { NavLink, Route, Routes } from 'react-router';
+import { Link, NavLink, Route, Routes } from 'react-router';
 import { Loading } from '../components/PageState.tsx';
 import { OverviewPage } from '../features/overview/OverviewPage.tsx';
 import { ReportPage } from '../features/report/ReportPage.tsx';
@@ -71,13 +71,17 @@ export function App() {
     <div className="min-h-dvh bg-slate-100 text-slate-900 antialiased pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0 print:bg-white print:pb-0">
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur print:hidden">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-          <span className="flex items-center gap-2 font-semibold tracking-tight">
+          <Link
+            to="/"
+            aria-label="Squanchy: all fridges"
+            className="-mx-1.5 flex items-center gap-2 rounded-lg px-1.5 py-1 font-semibold tracking-tight hover:bg-slate-100"
+          >
             <span className="grid size-7 place-items-center rounded-lg bg-slate-900 text-xs font-bold text-white">
               S
             </span>
             Squanchy
             <span className="hidden font-normal text-slate-500 sm:inline">Fridges</span>
-          </span>
+          </Link>
           <nav className="hidden gap-1 md:flex">
             {LINKS.map((link) => (
               <NavLink
