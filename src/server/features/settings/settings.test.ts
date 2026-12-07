@@ -1,5 +1,5 @@
 import request from 'supertest';
-import type { FridgePage, SettingsData } from '../../../shared/types.ts';
+import type { FridgeInfo, FridgePage, LoggerInfo } from '../../../shared/types.ts';
 import { type TestApi, createTestApi, csv } from '../../test/api.ts';
 
 let api: TestApi;
@@ -12,8 +12,8 @@ describe('settings', () => {
   it('creates fridges and reuses the spelling of an existing branch', async () => {
     await api.addFridge('Tel Aviv', 'Walk-in');
     await api.addFridge('  tel aviv ', 'Display 2');
-    const settings: SettingsData = (await request(api.app).get('/api/settings')).body;
-    expect(settings.fridges.map((fridge) => fridge.branch)).toEqual(['Tel Aviv', 'Tel Aviv']);
+    const fridges: FridgeInfo[] = (await request(api.app).get('/api/fridges')).body;
+    expect(fridges.map((fridge) => fridge.branch)).toEqual(['Tel Aviv', 'Tel Aviv']);
   });
 
   it('refuses the same fridge twice', async () => {
@@ -37,9 +37,68 @@ describe('settings', () => {
       .put(`/api/fridges/${id}`)
       .send({ branch: 'Haifa', name: 'Dairy', limitC: 4 });
     await request(api.app).put('/api/loggers/TL-0231').send({ unit: 'F' });
-    const settings: SettingsData = (await request(api.app).get('/api/settings')).body;
-    expect(settings.fridges[0].limitC).toBe(4);
-    expect(settings.loggers).toEqual([{ id: 'TL-0231', unit: 'F', fridgeId: null }]);
+    const fridge: FridgeInfo = (await request(api.app).get(`/api/fridges/${id}`)).body;
+    const loggers: LoggerInfo[] = (await request(api.app).get('/api/loggers')).body;
+    expect(fridge.limitC).toBe(4);
+    expect(loggers).toEqual([{ id: 'TL-0231', unit: 'F', fridgeId: null }]);
+  });
+
+  it('returns a new fridge with where to find it', async () => {
+    const response = await request(api.app)
+      .post('/api/fridges')
+      .send({ branch: 'Haifa', name: 'Dairy', limitC: 4 });
+    expect(response.status).toBe(201);
+    const fridge: FridgeInfo = response.body;
+    expect(fridge).toEqual({
+      id: fridge.id,
+      branch: 'Haifa',
+      name: 'Dairy',
+      limitC: 4,
+      loggerId: null,
+    });
+    expect(response.headers.location).toBe(`/api/fridges/${fridge.id}`);
+    expect((await request(api.app).get(`/api/fridges/${fridge.id}`)).body).toEqual(fridge);
+  });
+
+  it('answers 404 for a fridge that does not exist', async () => {
+    expect((await request(api.app).get('/api/fridges/999')).status).toBe(404);
+  });
+
+  it('says whether a PUT created the logger or changed it', async () => {
+    const created = await request(api.app).put('/api/loggers/TL-0231').send({ unit: 'F' });
+    expect(created.status).toBe(201);
+    expect(created.body).toEqual({ id: 'TL-0231', unit: 'F', fridgeId: null });
+
+    const changed = await request(api.app).put('/api/loggers/TL-0231').send({ unit: 'C' });
+    expect(changed.status).toBe(204);
+  });
+});
+
+describe('assignments', () => {
+  it('returns the new assignment with where to find it', async () => {
+    const fridgeId = await api.addFridge('Haifa', 'Dairy');
+    const response = await request(api.app)
+      .post('/api/assignments')
+      .send({ loggerId: 'tl-0231', fridgeId, start: '2026-09-01T00:00' });
+
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual({
+      id: response.body.id,
+      loggerId: 'TL-0231',
+      fridgeId,
+      start: '2026-09-01T00:00:00',
+      end: null,
+    });
+    expect(response.headers.location).toBe(`/api/assignments/${response.body.id}`);
+    expect((await request(api.app).get(response.headers.location)).body).toEqual(response.body);
+  });
+
+  it('answers 422 when the fridge in the body does not exist', async () => {
+    const response = await request(api.app)
+      .post('/api/assignments')
+      .send({ loggerId: 'TL-0231', fridgeId: 999, start: '2026-09-01T00:00' });
+    expect(response.status).toBe(422);
+    expect(response.body.detail).toBe('Fridge 999 does not exist');
   });
 });
 
@@ -63,8 +122,10 @@ describe('a logger moved to another fridge (TL-0417, Tel Aviv)', () => {
     ).files[0];
 
     expect(preview.fridges.map((fridge) => fridge.name)).toEqual(['Walk-in', 'Display 2']);
-    const walkInPage: FridgePage = (await request(api.app).get(`/api/fridges/${walkIn}`)).body;
-    const displayPage: FridgePage = (await request(api.app).get(`/api/fridges/${display}`)).body;
+    const walkInPage: FridgePage = (await request(api.app).get(`/api/fridges/${walkIn}/readings`))
+      .body;
+    const displayPage: FridgePage = (await request(api.app).get(`/api/fridges/${display}/readings`))
+      .body;
     expect(walkInPage.readings.map((reading) => reading.tempC)).toEqual([4.1]);
     expect(displayPage.readings.map((reading) => reading.tempC)).toEqual([3.7]);
     expect(walkInPage.loggerHistory).toEqual([

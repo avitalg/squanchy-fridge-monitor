@@ -39,7 +39,7 @@ describe('uploads', () => {
       '1 duplicate row skipped',
       'No data for 2 h 15 m from Mon 14/09 06:15',
     ]);
-    const page: FridgePage = (await request(api.app).get(`/api/fridges/${fridgeId}`)).body;
+    const page: FridgePage = (await request(api.app).get(`/api/fridges/${fridgeId}/readings`)).body;
     expect(page.readings).toEqual([]);
   });
 
@@ -67,7 +67,7 @@ describe('uploads', () => {
 
     expect(preview.unit).toBe('F');
     expect(preview.problems).toEqual(['1 error reading (ERR)']);
-    const page: FridgePage = (await request(api.app).get(`/api/fridges/${fridgeId}`)).body;
+    const page: FridgePage = (await request(api.app).get(`/api/fridges/${fridgeId}/readings`)).body;
     expect(page.readings).toEqual([
       { ts: '2026-09-14T06:00:00', tempC: 3.5 },
       { ts: '2026-09-14T06:15:00', tempC: 3.9 },
@@ -117,5 +117,24 @@ describe('uploads', () => {
     const preview = (await api.upload([{ name: 'TL-0512.csv', content: 'hello' }], true)).files[0];
     expect(preview.readingCount).toBe(0);
     expect(preview.problems).toContain('No readings found in this file');
+  });
+
+  it('saves every reading when a file is longer than one insert batch', async () => {
+    const fridgeId = await api.addFridge('Jerusalem', 'Dairy');
+    await api.assign('TL-0512', fridgeId, '2026-09-01T00:00');
+    const rows = Array.from({ length: 101 }, (_, index) => {
+      const hour = String(Math.floor(index / 60)).padStart(2, '0');
+      const minute = String(index % 60).padStart(2, '0');
+      return [`2026-09-14 ${hour}:${minute}`, 3.5] as [string, number];
+    });
+
+    const saved = (await api.upload([{ name: 'TL-0512.csv', content: csv(rows) }])).files[0];
+
+    expect(saved.savedCount).toBe(101);
+    expect(saved.newReadingCount).toBe(101);
+    const page: FridgePage = (await request(api.app).get(`/api/fridges/${fridgeId}/readings`)).body;
+    expect(page.readings).toHaveLength(101);
+    expect(page.readings[0]).toEqual({ ts: '2026-09-14T00:00:00', tempC: 3.5 });
+    expect(page.readings[100]).toEqual({ ts: '2026-09-14T01:40:00', tempC: 3.5 });
   });
 });

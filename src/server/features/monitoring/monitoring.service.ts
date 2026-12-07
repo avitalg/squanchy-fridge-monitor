@@ -43,20 +43,31 @@ function summarize(db: Db, fridge: FridgeInfo, period: Period | null): FridgeSum
   return { ...fridge, analysis: analyze(readingsIn(db, fridge.id, period), fridge.limitC) };
 }
 
-/** Fridges grouped by branch; worst fridge first, and the branch with the worst fridge first. */
-export function getOverview(db: Db): Overview {
-  const period = defaultPeriod(db);
-  const summaries = listFridges(db)
-    .map((fridge) => summarize(db, fridge, period))
-    .sort((a, b) => compareBySeverity(a.analysis, b.analysis));
-
+function groupByBranch(summaries: FridgeSummary[]): Overview['branches'] {
   const branches = new Map<string, FridgeSummary[]>();
   summaries.forEach((summary) => {
     branches.set(summary.branch, [...(branches.get(summary.branch) ?? []), summary]);
   });
+  return [...branches].map(([branch, fridges]) => ({ branch, fridges }));
+}
+
+/** Fridges grouped by branch; worst fridge first, and the branch with the worst fridge first. */
+export function getOverview(db: Db, period?: Period): Overview {
+  const chosen = period ?? defaultPeriod(db);
+  const summaries = listFridges(db)
+    .map((fridge) => summarize(db, fridge, chosen))
+    .sort((a, b) => compareBySeverity(a.analysis, b.analysis));
+  return { period: chosen, branches: groupByBranch(summaries) };
+}
+
+function pageFor(db: Db, fridge: FridgeInfo, period: Period | null): FridgePage {
+  const readings = readingsIn(db, fridge.id, period);
   return {
+    fridge,
     period,
-    branches: [...branches].map(([branch, fridges]) => ({ branch, fridges })),
+    readings,
+    analysis: analyze(readings, fridge.limitC),
+    loggerHistory: loggerHistory(db, fridge.id),
   };
 }
 
@@ -65,15 +76,7 @@ export function getFridgePage(db: Db, id: number, period?: Period): FridgePage |
   if (fridge === undefined) {
     return undefined;
   }
-  const chosenPeriod = period ?? defaultPeriod(db);
-  const readings = readingsIn(db, id, chosenPeriod);
-  return {
-    fridge,
-    period: chosenPeriod,
-    readings,
-    analysis: analyze(readings, fridge.limitC),
-    loggerHistory: loggerHistory(db, id),
-  };
+  return pageFor(db, fridge, period ?? defaultPeriod(db));
 }
 
 export function getReport(db: Db, period: Period, branch?: string): Report {

@@ -1,5 +1,5 @@
 import request from 'supertest';
-import type { Overview, SettingsData } from '../../shared/types.ts';
+import type { FridgeInfo, LoggerInfo, Overview } from '../../shared/types.ts';
 import { createApp } from '../app.ts';
 import { openDb } from '../db.ts';
 import { generateSampleFiles } from './sampleFiles.ts';
@@ -10,7 +10,11 @@ describe('seed', () => {
     const db = openDb(':memory:');
     seedIfEmpty(db);
     seedIfEmpty(db);
-    const settings: SettingsData = (await request(createApp(db)).get('/api/settings')).body;
+    const app = createApp(db);
+    const settings = {
+      fridges: (await request(app).get('/api/fridges')).body as FridgeInfo[],
+      loggers: (await request(app).get('/api/loggers')).body as LoggerInfo[],
+    };
 
     expect(new Set(settings.fridges.map((fridge) => fridge.branch)).size).toBe(12);
     const byName = (branch: string, name: string) =>

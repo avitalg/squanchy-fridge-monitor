@@ -1,4 +1,4 @@
-import type { LoggerHistoryEntry, LoggerInfo, Unit } from '../../../shared/types.ts';
+import type { Assignment, LoggerHistoryEntry, LoggerInfo, Unit } from '../../../shared/types.ts';
 import { type Db, inTransaction } from '../../db.ts';
 
 const LOGGER_SELECT = `
@@ -29,19 +29,31 @@ export function ensureLogger(db: Db, id: string, unit: Unit = 'C'): void {
  * Puts a logger in a fridge from `start`. Whatever this logger or this fridge had open
  * ends at `start`; an assignment left with no time at all is removed.
  */
-export function assignLogger(db: Db, loggerId: string, fridgeId: number, start: string): void {
-  inTransaction(db, () => {
+function endOpenAssignments(db: Db, loggerId: string, fridgeId: number, start: string): void {
+  db.prepare(
+    'UPDATE assignments SET end_ts = ? WHERE end_ts IS NULL AND (logger_id = ? OR fridge_id = ?)',
+  ).run(start, loggerId, fridgeId);
+  db.prepare('DELETE FROM assignments WHERE end_ts IS NOT NULL AND end_ts <= start_ts').run();
+}
+
+export function assignLogger(db: Db, loggerId: string, fridgeId: number, start: string): number {
+  return inTransaction(db, () => {
     ensureLogger(db, loggerId);
-    db.prepare(
-      'UPDATE assignments SET end_ts = ? WHERE end_ts IS NULL AND (logger_id = ? OR fridge_id = ?)',
-    ).run(start, loggerId, fridgeId);
-    db.prepare('DELETE FROM assignments WHERE end_ts IS NOT NULL AND end_ts <= start_ts').run();
-    db.prepare('INSERT INTO assignments (logger_id, fridge_id, start_ts) VALUES (?, ?, ?)').run(
-      loggerId,
-      fridgeId,
-      start,
-    );
+    endOpenAssignments(db, loggerId, fridgeId, start);
+    const inserted = db
+      .prepare('INSERT INTO assignments (logger_id, fridge_id, start_ts) VALUES (?, ?, ?)')
+      .run(loggerId, fridgeId, start);
+    return Number(inserted.lastInsertRowid);
   });
+}
+
+export function getAssignment(db: Db, id: number): Assignment | undefined {
+  return db
+    .prepare(
+      `SELECT id, logger_id AS loggerId, fridge_id AS fridgeId, start_ts AS start, end_ts AS "end"
+       FROM assignments WHERE id = ?`,
+    )
+    .get(id) as unknown as Assignment | undefined;
 }
 
 export function loggerHistory(db: Db, fridgeId: number): LoggerHistoryEntry[] {

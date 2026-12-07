@@ -1,4 +1,5 @@
-import type { ErrorRequestHandler } from 'express';
+import { STATUS_CODES } from 'node:http';
+import type { ErrorRequestHandler, RequestHandler, Response } from 'express';
 import { findLoggerId } from './domain/parseLoggerFile.ts';
 
 export class HttpError extends Error {
@@ -8,6 +9,14 @@ export class HttpError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+/** An error response as RFC 9457 problem details: `{ type, title, status, detail }`. */
+export function sendProblem(response: Response, status: number, detail: string): void {
+  response
+    .status(status)
+    .type('application/problem+json')
+    .json({ type: 'about:blank', title: STATUS_CODES[status] ?? 'Error', status, detail });
 }
 
 export function requireText(value: unknown, field: string): string {
@@ -34,21 +43,65 @@ export function requireLoggerId(value: unknown): string {
   return id;
 }
 
-/** One place that turns any error into a JSON response. */
-export const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
+/**
+ * The last handler of a route, `router.route(path).get(…).all(onlyAllow('GET'))`:
+ * OPTIONS lists the methods the path supports, any other method gets 405.
+ */
+export function onlyAllow(...methods: string[]): RequestHandler {
+  const allow = methods.flatMap((method) => (method === 'GET' ? ['GET', 'HEAD'] : [method]));
+  return (request, response) => {
+    response.set('Allow', allow.join(', '));
+    if (request.method === 'OPTIONS') {
+      response.status(204).end();
+      return;
+    }
+    throw new HttpError(405, `${request.method} is not allowed here`);
+  };
+}
+
+/** A request with a body must send it as JSON. */
+export const requireJsonBody: RequestHandler = (request, _response, next) => {
+  if (request.is('application/json') === false) {
+    throw new HttpError(415, 'Send the body as JSON (Content-Type: application/json)');
+  }
+  next();
+};
+
+export const notFound: RequestHandler = (request) => {
+  throw new HttpError(404, `Nothing at ${request.originalUrl}`);
+};
+
+function bodyProblem(error: unknown): { status: number; detail: string } | null {
+  const { status, type } = error as { status?: unknown; type?: unknown };
+  if (type === 'entity.parse.failed') {
+    return { status: 400, detail: 'The body is not valid JSON' };
+  }
+  if (type === 'entity.too.large') {
+    return { status: 413, detail: 'Too much to upload at once: send fewer files' };
+  }
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    return { status, detail: STATUS_CODES[status] ?? 'Bad request' };
+  }
+  return null;
+}
+
+function knownProblem(error: unknown): { status: number; detail: string } | null {
   if (error instanceof HttpError) {
-    response.status(error.status).json({ error: error.message });
-    return;
+    return { status: error.status, detail: error.message };
   }
   if (error instanceof Error && error.message.includes('UNIQUE constraint failed')) {
-    response.status(409).json({ error: 'That already exists' });
+    return { status: 409, detail: 'That already exists' };
+  }
+  return bodyProblem(error);
+}
+
+/** One place that turns any error into a problem-details response. */
+export const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
+  const problem = knownProblem(error);
+  if (problem === null) {
+    console.error(error);
+    sendProblem(response, 500, 'Something went wrong');
     return;
   }
-  const status = (error as { status?: unknown }).status;
-  if (typeof status === 'number' && status >= 400 && status < 500) {
-    response.status(status).json({ error: 'Bad request' });
-    return;
-  }
-  console.error(error);
-  response.status(500).json({ error: 'Something went wrong' });
+  sendProblem(response, problem.status, problem.detail);
 };

@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { createApp } from './app.ts';
 import { openDb } from './db.ts';
@@ -16,11 +15,6 @@ seedIfEmpty(db);
 
 const app = createApp(db, { clientDir: fs.existsSync(CLIENT_DIR) ? CLIENT_DIR : undefined });
 
-app.listen(PORT, '0.0.0.0', () => {
-  const wifiAddresses = Object.values(os.networkInterfaces())
-    .flat()
-    .filter((address) => address?.family === 'IPv4' && !address.internal)
-    .map((address) => `http://${address?.address}:${PORT}`);
+app.listen(PORT, () => {
   console.log(`Fridge Monitor is running on http://localhost:${PORT}`);
-  wifiAddresses.forEach((url) => console.log(`On a phone on the same Wi-Fi: ${url}`));
 });

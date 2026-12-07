@@ -76,6 +76,14 @@ export interface Overview {
   branches: { branch: string; fridges: FridgeSummary[] }[];
 }
 
+export interface Assignment {
+  id: number;
+  loggerId: string;
+  fridgeId: number;
+  start: string;
+  end: string | null;
+}
+
 export interface LoggerHistoryEntry {
   loggerId: string;
   start: string;

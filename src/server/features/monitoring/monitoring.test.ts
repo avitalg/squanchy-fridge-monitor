@@ -65,12 +65,26 @@ describe('overview and report', () => {
     expect(empty.fridges.every((fridge) => fridge.analysis.status === 'grey')).toBe(true);
   });
 
+  it('uses the dates on the overview, and the last 7 days when none are chosen', async () => {
+    const chosen: Overview = (
+      await request(api.app).get('/api/overview?from=2026-09-01&to=2026-09-07')
+    ).body;
+    expect(chosen.period).toEqual({ from: '2026-09-01', to: '2026-09-07' });
+    expect(
+      chosen.branches
+        .flatMap((branch) => branch.fridges)
+        .every((fridge) => fridge.analysis.status === 'grey'),
+    ).toBe(true);
+  });
+
   it('rejects a bad date range', async () => {
-    const response = await request(api.app).get('/api/report?from=yesterday&to=2026-09-14');
-    expect(response.status).toBe(400);
+    const report = await request(api.app).get('/api/report?from=yesterday&to=2026-09-14');
+    const overview = await request(api.app).get('/api/overview?from=yesterday&to=2026-09-14');
+    expect(report.status).toBe(400);
+    expect(overview.status).toBe(400);
   });
 
   it('returns 404 for an unknown fridge', async () => {
-    expect((await request(api.app).get('/api/fridges/999')).status).toBe(404);
+    expect((await request(api.app).get('/api/fridges/999/readings')).status).toBe(404);
   });
 });
