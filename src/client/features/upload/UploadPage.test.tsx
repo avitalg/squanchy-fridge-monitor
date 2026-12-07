@@ -49,4 +49,69 @@ describe('UploadPage', () => {
     expect(api.upload).toHaveBeenCalledTimes(2);
     expect(vi.mocked(api.upload).mock.calls[1][1]).toBe(true);
   });
+
+  describe('choosing files more than once', () => {
+    // A file named "saved…" is already in the database; any other file is all new.
+    const previewOf = (name: string): FilePreview => ({
+      ...haifa('F'),
+      fileName: name,
+      loggerId: name.startsWith('saved') ? 'TL-0232' : 'TL-0711',
+      problems: [],
+      newReadingCount: name.startsWith('saved') ? 0 : 672,
+      readingCount: 672,
+    });
+
+    beforeEach(() => {
+      vi.mocked(api.settings).mockResolvedValue({ fridges: [], loggers: [] });
+      vi.mocked(api.upload).mockImplementation(async (files) => ({
+        saved: false,
+        files: files.map((file) => previewOf(file.name)),
+      }));
+    });
+
+    const renderPage = () =>
+      renderWithClient(
+        <MemoryRouter>
+          <UploadPage />
+        </MemoryRouter>,
+      );
+
+    it('adds files chosen later to the ones already chosen', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      const input = screen.getByLabelText(/Choose files/);
+
+      await user.upload(input, new File(['a'], 'eilat.csv'));
+      expect(await screen.findByRole('button', { name: 'Save 672 new readings' })).toBeEnabled();
+      await user.upload(input, new File(['b'], 'saved.csv'));
+
+      expect(await screen.findByText('saved.csv')).toBeInTheDocument();
+      expect(screen.getByText('eilat.csv')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save 672 new readings' })).toBeEnabled();
+      expect(input).toHaveValue('');
+    });
+
+    it('says so when every reading is already saved', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.upload(screen.getByLabelText(/Choose files/), new File(['b'], 'saved.csv'));
+
+      expect(
+        await screen.findByText('Nothing new to save: these readings are already saved.'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Already saved')).toBeInTheDocument();
+    });
+
+    it('starts over with Clear', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.upload(screen.getByLabelText(/Choose files/), new File(['a'], 'eilat.csv'));
+      await user.click(await screen.findByRole('button', { name: 'Clear' }));
+
+      expect(screen.queryByText('eilat.csv')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument();
+    });
+  });
 });
