@@ -6,13 +6,14 @@
 
 ## Decisions Summer didn't ask for, and why
 
-- **Readings belong to the logger, not the fridge.** A logger is assigned to a fridge from a date. When TL-0417 moved to Display 2, its readings split cleanly at the move, and fixing a wrong assignment later re-files old readings correctly. Nothing is typed per row any more, so `tel aviv` vs `Tel Aviv` can't happen.
+- **Readings belong to the logger, not the fridge.** A logger is assigned to a fridge from a date. When TL-0417 moved to Display 2, its readings split cleanly at the move. A move must come after the logger's and the fridge's last move; a back-dated one is refused (409) rather than silently overlapping two loggers in one fridge. Correcting a past move isn't built yet. Nothing is typed per row any more, so `tel aviv` vs `Tel Aviv` can't happen.
 - **Columns are found by content, not position or header names.** The column with the most dates is the time; the temperature column is the numeric one, preferring a header with "temp" or "°". Text lines above the header are skipped. This handles "the columns move around" without a format per branch.
 - **One date rule for every format** ([parseTimestamp.ts](src/server/domain/parseTimestamp.ts)). A 4-digit first number means year-month-day; otherwise it's day-month-year (Israel). A whole file switches to month-first only if one of its dates can't be day-first. Everything is stored as `YYYY-MM-DDTHH:mm:ss`.
 - **The unit comes from Settings, not from guessing.** Guessing "°F if the values are above 20" would turn a broken fridge at 25°C into −3.9°C, hiding exactly the problem we're looking for. So each logger has a unit (TL-0231 is °F). A header that says °F wins, and the upload preview _warns_ when values look like the wrong unit. Everything is stored in °C.
 - **Spike vs. slowly dying.** Above the limit for ≤ 30 min, then back under = a short spike (a door opened). It's listed and shaded, but stays green. Longer than that, or still above at the last reading = red. A rise of ≥ 1°C a day over the last 24 hours = amber, so the Rishon dairy case shows up _before_ it crosses 5°C. All thresholds are in [config.ts](src/server/domain/config.ts).
-- **Gaps: no valid reading for more than 60 minutes.** We say "no data from X to Y" and don't guess why. If an excursion runs into a gap, its end is "unknown" and it counts as red: for food safety, assume the worse case.
-- **`ERR` is an error reading, never 0.** It's counted, shown, and treated as missing.
+- **Gaps: no valid reading for more than 60 minutes,** including after a logger's last reading, up to the newest data in the system. A logger that dies on Tuesday turns its fridge amber instead of staying green. We say "no data from X to Y" and don't guess why. If an excursion runs into a gap, its end is "unknown" and it counts as red: for food safety, assume the worse case.
+- **`ERR` is an error reading, never 0.** It's counted, shown, and treated as missing. Cells like `3.8 °C` or `+4.0` are read as numbers; a unit inside a cell is ignored, the header or Settings decide it.
+- **Date ranges are capped at a year.** SQLite in Node is synchronous, so one huge request would make the phone wait. A year is enough for an inspector.
 - **Uploading the same file twice adds nothing** (one reading per logger per time), so branch managers can resend safely.
 - **A preview before saving.** Each file shows the logger, fridge, unit and problems it was read as. A file without a logger ID asks Summer to pick one.
 - **Readings from a logger that isn't in a fridge yet are kept,** with a warning. They show up as soon as it's assigned in Settings.
@@ -28,13 +29,13 @@
 3. Is 5°C right for every fridge? Do cream cakes or display fridges have other limits? Is there a _minimum_ (freezing)?
 4. Is a door-opening spike of up to 30 minutes OK, or is there a rule from the Ministry?
 5. What does the inspector want to see: a printed page, a PDF by email, a period of how long?
-6. Did the Tel Aviv walk-in get a new logger after TL-0417 moved? Right now it has none.
+6. Did the Tel Aviv walk-in get a new logger after TL-0417 moved? Right now it has none, so it shows amber: "no data since Thu 17/09".
 7. Should the branch managers upload directly, so the files don't go through your inbox?
 8. Do you want an alert (SMS/WhatsApp) when a fridge goes red, rather than finding out on Sunday?
 
 ## What's not done / with one more hour
 
-- **Not done:** users and login (anyone on the Wi-Fi can use it), alerts, `.xlsx` import, importing the old combined Excel sheet, a minimum temperature, time zones (a daylight-saving switch can add or hide one hour once a year), deleting a bad upload.
+- **Not done:** users and login (anyone on the Wi-Fi can use it), alerts, `.xlsx` import, importing the old combined Excel sheet, a minimum temperature, time zones (a daylight-saving switch can add or hide one hour once a year), deleting a bad upload, correcting a past logger move, flagging silence at the _start_ of a period (only the end is checked).
 - **Docker:** the Dockerfile and compose file are written but weren't tested here (Docker wasn't running on my machine). `npm start` is tested.
 - **With one more hour:** a "delete this upload" button; Playwright end-to-end tests for upload → overview → report; showing the warming trend in the inspector report too; a per-branch limit default.
 
@@ -47,6 +48,8 @@
   - I asked it to confirm that **units and dates are normalized** to one form. That became the "Normalization" section of SPEC.md (§4a).
   - I asked it to **research client data management**. It compared its own `useApi` hook with React Router loaders, SWR and TanStack Query, and moved to TanStack Query. The research also showed a real bug in the old hook: a failed settings save (unit, delete) was never shown.
   - On **file format**, it offered `.xlsx` support; I kept CSV/TXT only and made it an open question for Summer instead.
+- **A refactor I rejected:** a "split everything into small functions" pass turned the excursion loop in `analyze.ts` into seven helpers and a `reduce`, and the routes into handler factories. Same behaviour, harder to read. Commit `3aec893`, undone in `60502dc`.
+- **Bugs found in review, not by the first tests:** I had it review the project as a hiring manager would. That found a logger that went quiet still showing green (Tel Aviv walk-in), a back-dated move silently deleting history, `3.8 °C` cells stored as errors, and two stack overflows on a year of data. The failing tests are in `927e566`, the fixes in `bbd39de`.
 - **A bug it made and caught:** the upload page's Save button counted readings from a file with no logger, even though that file isn't saved. It was found by running the real app in a browser, not by the tests. Fixed in commit `c1f5e04`.
 
 ## Anything else

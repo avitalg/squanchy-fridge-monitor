@@ -1,72 +1,75 @@
 # Squanchy Bakery · Fridge Monitor
 
-Upload the weekly temperature logger files from all 12 branches and see, in one place and on a phone, which fridges are fine and which are not. It also answers the Ministry of Health inspector's question: _"When did this fridge go above 5°C, and for how long?"_
+Summer uploads the weekly temperature logger files from all 12 branches and sees, on her phone, which fridges are fine and which are not. It also answers the Ministry of Health inspector: _"When did this fridge go above 5°C, and for how long?"_
 
-## Install it locally
+## Quickstart
 
-You need **Node.js 22.18 or newer** (Node 24 recommended). Nothing else: the database is SQLite built into Node, and there are no accounts or paid services.
+You need **Node.js 22.18 or newer** (Node 24 recommended). No accounts, no services: the database is SQLite built into Node.
 
-1. Install dependencies:
+```bash
+npm install
+npm start
+```
 
-   ```bash
-   npm install
-   ```
+Open http://localhost:3000. On a phone on the same Wi-Fi, open `http://<your-laptop-ip>:3000` (on a Mac: `ipconfig getifaddr en0`).
 
-2. Start the API and the page. They run as two processes:
+The first run creates `data/fridges.db` with the 12 branches, their fridges and loggers. To start over, stop the app and delete that file.
 
-   ```bash
-   npm run dev
-   ```
+```bash
+npm test             # all tests
+npm run dev          # API on :3000, page with hot reload on :5173
+```
 
-   - API: http://localhost:3000
-   - Page, with hot reload: http://localhost:5173
+Docker files are included (`docker compose up --build`), but only `npm start` has been tested.
 
-   The page calls `/api` on its own port. Vite forwards those calls to the API, so you only open the page.
+### Try it with the sample week
 
-3. Open http://localhost:5173.
+`sample-data/` is a made-up week (14–20 Sept 2026) in five file layouts, with every problem from Summer's email planted in it. Go to **Upload**, choose all the files, pick **TL-0702** for `export (3).csv` (it doesn't say which logger it's from), and press **Save**.
 
-The first run creates `data/fridges.db` with Summer's 12 branches, their fridges and their loggers already set up.
-
-To start over, stop the app and delete `data/fridges.db`.
-
-## Try it with the sample week
-
-`sample-data/` holds one made-up week (14–20 Sept 2026) of logger files in five different layouts. Every problem from Summer's email is planted in them:
-
-1. Go to **Upload** and choose every file in `sample-data/` at once.
-2. Look at the preview. `export (3).csv` does not say which logger it came from: pick **TL-0702** for it.
-3. Press **Save**, then open **Fridges**.
-
-| Where                       | What you should see                                                     |
+| Fridge                      | You should see                                                          |
 | --------------------------- | ----------------------------------------------------------------------- |
 | Beersheba / Walk-in         | Red: above 5°C for 4 hours overnight                                    |
-| Rishon LeZion / Cream cakes | Red: slowly warmed past 5°C on Monday morning (Summer's rows)           |
+| Rishon LeZion / Cream cakes | Red: slowly warmed past 5°C (Summer's rows)                             |
 | Rishon LeZion / Dairy       | Amber: warming 1.3°C a day, still under 5°C                             |
 | Jerusalem / Dairy           | Amber: no data for 2 h 15 m (Summer's rows)                             |
 | Netanya / Dairy             | Amber: no data for 5 hours (battery)                                    |
-| Haifa / Dairy               | Amber: ERR readings. The °F logger is shown in °C                       |
-| Tel Aviv / Walk-in          | Green: the 9.4°C delivery spike is listed but not a problem             |
+| Haifa / Dairy               | Amber: ERR readings; the °F logger is shown in °C                       |
+| Tel Aviv / Walk-in          | Amber: the 9.4°C delivery spike is fine, but no logger since it moved   |
 | Tel Aviv / Display 2        | Green: TL-0417 moved in on the 17th; its readings split between the two |
 | Eilat / Dairy               | Grey: no file this week                                                 |
 
-To regenerate the files: `npm run sample-data`.
+## Architecture
 
-## Develop
+React (Vite, Tailwind, TanStack Query) → Express REST API → SQLite (`node:sqlite`, one file). Node runs the TypeScript directly; there is no server build step.
 
-```bash
-npm test           # all tests (Vitest)
-npm run lint       # ESLint + Prettier check
-npm run typecheck  # TypeScript
-```
+- `src/server/domain/`: pure logic with no I/O: date parsing, logger-file parsing, analysis. Thresholds live in `config.ts`.
+- `src/server/features/<feature>/`: routes and SQL for uploads, settings, readings and monitoring (overview, fridge page, report).
+- `src/client/features/<screen>/`: one folder per screen. `src/shared/`: types and formatting used by both sides.
+- **Readings belong to a logger.** A fridge gets readings through dated assignments, so when TL-0417 moved to Display 2 its data split at the move.
 
-| Setting   | Default           |
-| --------- | ----------------- |
-| `PORT`    | `3000`            |
-| `DB_PATH` | `data/fridges.db` |
+## Key trade-offs
 
-## Where things are
+- **SQLite, not Postgres.** It runs with nothing to install, and a year of readings for 21 loggers is about 730,000 rows. The cost: one server process, and synchronous queries, so date ranges are capped at a year.
+- **Columns are found by content**, not configured per branch: the column with the most dates is the time, the numeric one is the temperature. That handles "the columns move around" without a setup screen.
+- **The unit comes from Settings, not from guessing.** Reading high values as °F would turn a broken fridge at 25°C into −3.9°C. The upload preview warns instead.
+- **The overview shows the last 7 days of data**, not of the calendar, because uploads are weekly.
+- **The inspector report is a print-friendly page**, not a generated PDF: no extra library, and it works from a phone.
 
-- [docs/SPEC.md](docs/SPEC.md): what it does and every rule (gaps, spikes, trends, units, dates).
-- [docs/PLAN.md](docs/PLAN.md): stack, folder structure, database and API.
-- [NOTES.md](NOTES.md): decisions, open questions for Summer, what's not done.
-- [CLAUDE.md](CLAUDE.md): working rules for the AI coding assistant.
+## Assumptions
+
+- Logger files are CSV or text (comma, semicolon or tab), one logger per file, in local Israel time.
+- 5°C is the default limit. Above it for 30 minutes or less, then back under, is a door opening. No reading for more than an hour is a gap. A rise of 1°C a day or more over the last 24 hours is a warning.
+- All of these are in [config.ts](src/server/domain/config.ts), and the open ones are questions for Summer in [NOTES.md](NOTES.md).
+
+## What I'd improve next
+
+1. **Accounts and a per-branch upload link**, so managers upload directly and Summer's inbox stops being the pipeline.
+2. **Upload history with undo**, with the source files and logger IDs cited in the inspector report as an audit trail.
+3. **Alerts once loggers can send data themselves.** With weekly files an alert would arrive days late, so this starts with the hardware question.
+
+## More
+
+- [docs/SPEC.md](docs/SPEC.md): every rule (gaps, spikes, trends, units, dates).
+- [docs/PLAN.md](docs/PLAN.md): stack, folder structure, database, API conventions, research sources.
+- [NOTES.md](NOTES.md): decisions, questions for Summer, what's not done, how I worked with the AI tool.
+- [CLAUDE.md](CLAUDE.md): the working rules I gave the AI tool.
