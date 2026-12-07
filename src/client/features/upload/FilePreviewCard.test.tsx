@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import type { FilePreview } from '../../../shared/types.ts';
 import { FilePreviewCard } from './FilePreviewCard.tsx';
 

@@ -1,0 +1,111 @@
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceArea,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import type { Analysis, Reading } from '../../../shared/types.ts';
+import { formatDate, formatDateTime, formatTemp } from '../../../shared/format.ts';
+
+const QUARTER_HOUR_MS = 15 * 60_000;
+const toMs = (ts: string): number => Date.parse(`${ts}Z`);
+const fromMs = (ms: number): string => new Date(ms).toISOString().slice(0, 19);
+
+interface Props {
+  readings: Reading[];
+  analysis: Analysis;
+  limitC: number;
+}
+
+/** Temperature over time, with the limit line, excursions shaded red and gaps shaded grey. */
+export function TempChart({ readings, analysis, limitC }: Props) {
+  const lastMs = toMs(readings.at(-1)?.ts ?? '1970-01-01T00:00:00');
+  const points = [
+    ...readings.map((reading) => ({ x: toMs(reading.ts), tempC: reading.tempC })),
+    // A missing point breaks the line, so a gap is not drawn as a straight line.
+    ...analysis.gaps.map((gap) => ({ x: toMs(gap.start) + 1, tempC: null })),
+  ].sort((a, b) => a.x - b.x);
+
+  return (
+    <div
+      className="h-64 w-full md:h-80"
+      role="img"
+      aria-label={`Temperature chart with the ${limitC}°C limit`}
+    >
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
+          <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+          <XAxis
+            dataKey="x"
+            type="number"
+            scale="time"
+            domain={['dataMin', 'dataMax']}
+            tickFormatter={(ms: number) => formatDate(fromMs(ms))}
+            minTickGap={24}
+            fontSize={12}
+          />
+          <YAxis
+            domain={[
+              (min: number) => Math.floor(Math.min(min, 0)),
+              (max: number) => Math.ceil(Math.max(max, limitC + 2)),
+            ]}
+            tickFormatter={(value: number) => `${value}°`}
+            fontSize={12}
+            width={44}
+          />
+          <Tooltip
+            labelFormatter={(ms) => formatDateTime(fromMs(Number(ms)))}
+            formatter={(value) => [formatTemp(Number(value)), 'Temperature']}
+          />
+          {analysis.gaps.map((gap) => (
+            <ReferenceArea
+              key={`gap-${gap.start}`}
+              x1={toMs(gap.start)}
+              x2={toMs(gap.end)}
+              fill="#94a3b8"
+              fillOpacity={0.3}
+            />
+          ))}
+          {analysis.excursions.map((excursion) => {
+            const start = toMs(excursion.start);
+            const end = excursion.end === null ? lastMs : toMs(excursion.end);
+            return (
+              <ReferenceArea
+                key={`excursion-${excursion.start}`}
+                x1={start}
+                x2={Math.max(end, start + QUARTER_HOUR_MS)}
+                fill={excursion.brief ? '#f59e0b' : '#dc2626'}
+                fillOpacity={0.2}
+              />
+            );
+          })}
+          <ReferenceLine
+            y={limitC}
+            stroke="#dc2626"
+            strokeDasharray="5 4"
+            label={{
+              value: `${limitC}°C`,
+              position: 'insideTopLeft',
+              fill: '#dc2626',
+              fontSize: 12,
+            }}
+          />
+          <Line
+            type="monotone"
+            dataKey="tempC"
+            stroke="#0f172a"
+            strokeWidth={1.5}
+            dot={false}
+            connectNulls={false}
+            isAnimationActive={false}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
