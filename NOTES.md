@@ -1,0 +1,52 @@
+# Notes
+
+## Time spent
+
+- _TODO: fill in._
+
+## Decisions Summer didn't ask for, and why
+
+- **Readings belong to the logger, not the fridge.** A logger is assigned to a fridge from a date. When TL-0417 moved to Display 2, its readings split cleanly at the move, and fixing a wrong assignment later re-files old readings correctly. Nothing is typed per row any more, so `tel aviv` vs `Tel Aviv` can't happen.
+- **Columns are found by content, not position or header names.** The column with the most dates is the time; the temperature column is the numeric one, preferring a header with "temp" or "°". Text lines above the header are skipped. This handles "the columns move around" without a format per branch.
+- **One date rule for every format** ([parseTimestamp.ts](src/server/domain/parseTimestamp.ts)). A 4-digit first number means year-month-day; otherwise it's day-month-year (Israel). A whole file switches to month-first only if one of its dates can't be day-first. Everything is stored as `YYYY-MM-DDTHH:mm:ss`.
+- **The unit comes from Settings, not from guessing.** Guessing "°F if the values are above 20" would turn a broken fridge at 25°C into −3.9°C, hiding exactly the problem we're looking for. So each logger has a unit (TL-0231 is °F). A header that says °F wins, and the upload preview _warns_ when values look like the wrong unit. Everything is stored in °C.
+- **Spike vs. slowly dying.** Above the limit for ≤ 30 min, then back under = a short spike (a door opened). It's listed and shaded, but stays green. Longer than that, or still above at the last reading = red. A rise of ≥ 1°C a day over the last 24 hours = amber, so the Rishon dairy case shows up _before_ it crosses 5°C. All thresholds are in [config.ts](src/server/domain/config.ts).
+- **Gaps: no valid reading for more than 60 minutes.** We say "no data from X to Y" and don't guess why. If an excursion runs into a gap, its end is "unknown" and it counts as red: for food safety, assume the worse case.
+- **`ERR` is an error reading, never 0.** It's counted, shown, and treated as missing.
+- **Uploading the same file twice adds nothing** (one reading per logger per time), so branch managers can resend safely.
+- **A preview before saving.** Each file shows the logger, fridge, unit and problems it was read as. A file without a logger ID asks Summer to pick one.
+- **Readings from a logger that isn't in a fridge yet are kept,** with a warning. They show up as soon as it's assigned in Settings.
+- **The overview shows the last 7 days of data, not of the calendar.** Uploads are weekly, so "today" would show grey between uploads.
+- **The inspector report** is a print-friendly page ("Print or save as PDF"), not a generated PDF: no extra library, and it works from a phone.
+- **Small stack:** one `package.json`, Node runs TypeScript directly, SQLite built into Node, Tailwind for mobile-first styling, Recharts for the chart. No ORM, state library or UI kit.
+
+## What I'd ask Summer before this goes live
+
+1. Can you forward one real file from each branch? Format (CSV vs Excel), separators and logger IDs are guesses from the sample table.
+2. How do you know which logger a file came from today: the file name, the sender, a label on the logger?
+3. Is 5°C right for every fridge? Do cream cakes or display fridges have other limits? Is there a _minimum_ (freezing)?
+4. Is a door-opening spike of up to 30 minutes OK, or is there a rule from the Ministry?
+5. What does the inspector want to see: a printed page, a PDF by email, a period of how long?
+6. Did the Tel Aviv walk-in get a new logger after TL-0417 moved? Right now it has none.
+7. Should the branch managers upload directly, so the files don't go through your inbox?
+8. Do you want an alert (SMS/WhatsApp) when a fridge goes red, rather than finding out on Sunday?
+
+## What's not done / with one more hour
+
+- **Not done:** users and login (anyone on the Wi-Fi can use it), alerts, `.xlsx` import, importing the old combined Excel sheet, a minimum temperature, time zones (a daylight-saving switch can add or hide one hour once a year), deleting a bad upload.
+- **Docker:** the Dockerfile and compose file are written but weren't tested here (Docker wasn't running on my machine). `npm start` is tested.
+- **With one more hour:** a "delete this upload" button; Playwright end-to-end tests for upload → overview → report; showing the warming trend in the inspector report too; a per-branch limit default.
+
+## How I worked with the AI tool (Claude Code)
+
+- **Process:** I asked for a spec and plan first ([docs/SPEC.md](docs/SPEC.md), [docs/PLAN.md](docs/PLAN.md)) and reviewed them before any code. Then I had it work test-first: every feature has a `test: … (red)` commit followed by a `feat: … (green)` commit (see `git log`). Working rules for the tool are in [CLAUDE.md](CLAUDE.md).
+- **Things I pushed back on:**
+  - It planned **plain CSS with no UI kit**. I asked it to check for a better way, and it switched to Tailwind (mobile-first by default, nothing extra to maintain). See commit `e82d0aa` and the Styling row in PLAN.md.
+  - Its **first folder structure** was flat (`db.ts` with every query, one `app.ts` with every route, one big API test file). I asked it to research backend and frontend structure, and it moved to feature folders before writing the routes. See commits `22070d0` and `dac6e7d`, with sources at the end of PLAN.md.
+  - I asked it to confirm that **units and dates are normalized** to one form. That became the "Normalization" section of SPEC.md (§4a).
+  - On **file format**, it offered `.xlsx` support; I kept CSV/TXT only and made it an open question for Summer instead.
+- **A bug it made and caught:** the upload page's Save button counted readings from a file with no logger, even though that file isn't saved. It was found by running the real app in a browser, not by the tests. Fixed in commit `c1f5e04`.
+
+## Anything else
+
+- The sample week ([src/server/seed/sampleFiles.ts](src/server/seed/sampleFiles.ts)) is also a test: [sampleWeek.test.ts](src/server/seed/sampleWeek.test.ts) uploads it and checks that every case from the email gets the right colour.
