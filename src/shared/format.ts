@@ -18,19 +18,10 @@ export function formatDuration(totalMinutes: number): string {
   const days = Math.floor(totalMinutes / 1440);
   const hours = Math.floor((totalMinutes % 1440) / 60);
   const minutes = Math.round(totalMinutes % 60);
-  const parts =
-    days > 0
-      ? [
-          [days, 'd'],
-          [hours, 'h'],
-        ]
-      : [
-          [hours, 'h'],
-          [minutes, 'm'],
-        ];
-  const text = parts
-    .filter(([value]) => value !== 0)
-    .map(([value, unit]) => `${value} ${unit}`)
+  const parts = days > 0 ? { d: days, h: hours } : { h: hours, m: minutes };
+  const text = Object.entries(parts)
+    .filter(([, value]) => value !== 0)
+    .map(([unit, value]) => `${value} ${unit}`)
     .join(' ');
   return text === '' ? '0 m' : text;
 }
