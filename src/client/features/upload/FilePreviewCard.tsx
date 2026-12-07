@@ -29,6 +29,16 @@ export function FilePreviewCard({
   saved = false,
 }: Props) {
   const { loggerId, suggestedUnit } = preview;
+  let readings: React.ReactNode = `${preview.readingCount} readings · ${preview.newReadingCount} new`;
+  if (saved) {
+    readings = `${preview.savedCount} saved`;
+  } else if (preview.readingCount > 0 && preview.newReadingCount === 0) {
+    readings = (
+      <>
+        {preview.readingCount} readings · <span className="text-emerald-700">Already saved</span>
+      </>
+    );
+  }
   const selectId = `logger-${preview.fileName}`;
   return (
     <article className={`${panelClass} text-sm`}>
@@ -71,11 +81,7 @@ export function FilePreviewCard({
             <span className="ml-1 text-xs font-normal text-slate-500">(converted to °C)</span>
           )}
         </Row>
-        <Row label="Readings">
-          {saved
-            ? `${preview.savedCount} saved`
-            : `${preview.readingCount} readings · ${preview.newReadingCount} new`}
-        </Row>
+        <Row label="Readings">{readings}</Row>
         {preview.first && preview.last && (
           <Row label="Dates">
             {formatDateTime(preview.first)} – {formatDateTime(preview.last)}

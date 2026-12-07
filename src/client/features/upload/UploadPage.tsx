@@ -8,8 +8,8 @@ import { api } from '../../lib/api.ts';
 import { queries } from '../../lib/queries.ts';
 import { FilePreviewCard } from './FilePreviewCard.tsx';
 
-const readFiles = (files: FileList): Promise<UploadFileInput[]> =>
-  Promise.all([...files].map(async (file) => ({ name: file.name, content: await file.text() })));
+const readFiles = (files: File[]): Promise<UploadFileInput[]> =>
+  Promise.all(files.map(async (file) => ({ name: file.name, content: await file.text() })));
 
 export function UploadPage() {
   const settings = useQuery(queries.settings());
@@ -41,16 +41,27 @@ export function UploadPage() {
     preview.mutate(next);
   };
 
-  const choose = async (list: FileList | null) => {
-    if (list !== null && list.length > 0) {
-      show(await readFiles(list));
+  // Files chosen later join the ones already chosen; a file with the same name replaces its
+  // older copy, so a corrected file can be chosen again.
+  const choose = async (chosen: File[]) => {
+    if (chosen.length === 0) {
+      return;
     }
+    const added = await readFiles(chosen);
+    show([...files.filter((file) => !added.some((next) => next.name === file.name)), ...added]);
+  };
+
+  const clear = () => {
+    setFiles([]);
+    setResult(null);
+    preview.reset();
+    save.reset();
   };
 
   const drop = (event: DragEvent) => {
     event.preventDefault();
     setIsDragging(false);
-    void choose(event.dataTransfer.files);
+    void choose([...event.dataTransfer.files]);
   };
 
   const pickLogger = (index: number, loggerId: string) =>
@@ -104,7 +115,11 @@ export function UploadPage() {
           multiple
           accept=".csv,.txt,text/csv,text/plain"
           className="sr-only"
-          onChange={(event) => void choose(event.target.files)}
+          onChange={(event) => {
+            void choose([...(event.target.files ?? [])]);
+            // Otherwise choosing the same file again does nothing.
+            event.target.value = '';
+          }}
         />
       </label>
 
@@ -121,10 +136,24 @@ export function UploadPage() {
               </Link>
             </p>
           ) : (
-            <p className="text-sm text-slate-600">
-              {previews.length} files · {totalNew} new readings · {withProblems} with something to
-              check. Nothing is saved until you press Save.
-            </p>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <p className="text-sm text-slate-600">
+                {previews.length} files · {totalNew} new readings · {withProblems} with something to
+                check. Nothing is saved until you press Save.
+                {totalNew === 0 && !isBusy && (
+                  <span className="mt-1 block font-medium text-slate-800">
+                    Nothing new to save: these readings are already saved.
+                  </span>
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={clear}
+                className="rounded-lg px-2 py-1 text-sm font-medium text-sky-700 hover:bg-sky-50"
+              >
+                Clear
+              </button>
+            </div>
           )}
 
           <div className="grid gap-3 md:grid-cols-2">
