@@ -74,6 +74,28 @@ describe('analyze', () => {
     expect(result.status).toBe('amber');
   });
 
+  it('counts silence at the end of the period as a gap: the logger may have died', () => {
+    const result = analyze([at('06:00', 3.8), at('06:15', 3.9)], LIMIT, '2026-09-17T05:45:00');
+    expect(result.gaps).toEqual([
+      { start: '2026-09-14T06:15:00', end: '2026-09-17T05:45:00', minutes: 4290 },
+    ]);
+    expect(result.status).toBe('amber');
+  });
+
+  it('does not count the end of the period as silence when the last reading is recent', () => {
+    expect(
+      analyze([at('06:00', 3.8), at('06:15', 3.9)], LIMIT, '2026-09-14T07:00:00').gaps,
+    ).toEqual([]);
+  });
+
+  it('only calls a fridge warming from 1°C a day', () => {
+    const slow = series(
+      '2026-09-14T00:00:00',
+      Array.from({ length: 97 }, (_, i) => 3 + i * 0.002),
+    );
+    expect(analyze(slow, LIMIT)).toMatchObject({ isWarming: false, status: 'green' });
+  });
+
   it('does not call exactly one hour a gap', () => {
     expect(analyze([at('06:00', 3.8), at('07:00', 3.9)], LIMIT).gaps).toEqual([]);
   });

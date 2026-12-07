@@ -38,6 +38,7 @@ describe('describeProblem', () => {
     gaps: [],
     errorReadings: 0,
     trendCPerDay: null,
+    isWarming: false,
     minutesAboveLimit: 0,
   };
 
@@ -78,15 +79,22 @@ describe('describeProblem', () => {
   });
 
   it('describes a warming trend, a gap or error readings', () => {
-    expect(describeProblem({ ...base, status: 'amber', trendCPerDay: 1.5 }, 5)).toBe(
-      'Warming 1.5°C a day',
-    );
+    expect(
+      describeProblem({ ...base, status: 'amber', trendCPerDay: 1.5, isWarming: true }, 5),
+    ).toBe('Warming 1.5°C a day');
     const gap = { start: '2026-09-14T06:15:00', end: '2026-09-14T08:30:00', minutes: 135 };
     expect(describeProblem({ ...base, status: 'amber', gaps: [gap] }, 5)).toBe(
       'No data for 2 h 15 m from Mon 14/09 06:15',
     );
     expect(describeProblem({ ...base, status: 'amber', errorReadings: 3 }, 5)).toBe(
       '3 error readings',
+    );
+  });
+
+  it('names the gap, not a small rise, when the gap is what made the fridge amber', () => {
+    const gap = { start: '2026-09-14T06:15:00', end: '2026-09-14T08:30:00', minutes: 135 };
+    expect(describeProblem({ ...base, status: 'amber', gaps: [gap], trendCPerDay: 0.3 }, 5)).toBe(
+      'No data for 2 h 15 m from Mon 14/09 06:15',
     );
   });
 

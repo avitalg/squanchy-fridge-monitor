@@ -54,7 +54,7 @@ describe('the sample week, uploaded', () => {
       'Jerusalem / Dairy': 'amber', // the 2 h 15 m gap
       'Netanya / Dairy': 'amber', // battery died for 5 hours
       'Haifa / Dairy': 'amber', // ERR readings, stored in °C
-      'Tel Aviv / Walk-in': 'green', // door-opening spike only
+      'Tel Aviv / Walk-in': 'amber', // spike only, but no logger since TL-0417 moved out
       'Tel Aviv / Display 2': 'green', // logger moved in on the 17th
       'Holon / Dairy': 'green', // file with no logger in it, picked by hand
       'Eilat / Dairy': 'grey', // no file this week

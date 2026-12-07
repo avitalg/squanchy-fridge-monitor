@@ -93,6 +93,21 @@ describe('assignments', () => {
     expect((await request(api.app).get(response.headers.location)).body).toEqual(response.body);
   });
 
+  it('refuses a move dated before the last one, so history never overlaps', async () => {
+    const fridgeId = await api.addFridge('Haifa', 'Dairy');
+    await api.assign('TL-0001', fridgeId, '2026-09-01T00:00');
+    await api.assign('TL-0002', fridgeId, '2026-09-10T00:00');
+
+    const response = await request(api.app)
+      .post('/api/assignments')
+      .send({ loggerId: 'TL-0003', fridgeId, start: '2026-09-05T00:00' });
+
+    expect(response.status).toBe(409);
+    expect(response.body.detail).toBe('This move must come after Thu 10/09/2026 00:00');
+    const page: FridgePage = (await request(api.app).get(`/api/fridges/${fridgeId}/readings`)).body;
+    expect(page.loggerHistory.map((entry) => entry.loggerId)).toEqual(['TL-0001', 'TL-0002']);
+  });
+
   it('answers 422 when the fridge in the body does not exist', async () => {
     const response = await request(api.app)
       .post('/api/assignments')

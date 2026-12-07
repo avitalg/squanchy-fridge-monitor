@@ -90,6 +90,14 @@ describe('parseLoggerFile', () => {
     expect(file.duplicates).toBe(1);
   });
 
+  it('reads temperatures written with a sign or a unit', () => {
+    const file = parseLoggerFile(
+      'TL-0512.csv',
+      'Time,Temp\n2026-09-14 06:00,3.8 °C\n2026-09-14 06:15,+4.0\n2026-09-14 06:30,4.1C\n2026-09-14 06:45,-1.5',
+    );
+    expect(file.readings.map((reading) => reading.value)).toEqual([3.8, 4.0, 4.1, -1.5]);
+  });
+
   it('counts broken rows after the data starts', () => {
     const content = 'Time,Temp\n2026-09-14 06:00,3.8\nGARBAGE,1\n2026-09-14 06:15,3.9\n';
     expect(parseLoggerFile('x.csv', content).badRows).toBe(1);
