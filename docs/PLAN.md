@@ -16,23 +16,41 @@
 
 **One package, not a monorepo.** There is one `package.json` and one `npm install`. Uploads are sent as JSON (`{ name, content }`), because the files are a few KB each, so there is no multipart library. There is no ORM and no state library.
 
+### Folder structure
+
+Researched before writing the routes (sources at the end of this file).
+
+- **Backend: split by business feature, layers only where they earn their place.** This follows Node.js Best Practices §1.1 ("structure your solution by components") and recent Express + TypeScript guides. Each feature folder holds its routes and repository, plus a service only when there is real logic (uploads, monitoring). Settings routes call the repository directly, with no empty service in between. Pure logic with no I/O lives in `domain/`. The Express app (`app.ts`) is built separately from the server start (`index.ts`), so tests use the app without opening a port. Errors are handled in one place (`http.ts`). Tests sit next to the code they test.
+- **Frontend: Bulletproof React, slimmed down.** `app/` holds the shell and routes; there is one folder per screen under `features/`; shared UI goes in `components/` and the API client in `lib/`. There is no `hooks/`, `stores/` or `types/` tree until something needs one.
+- **`src/shared/`**: the API types and display formatting that the server and the client both use.
+
 ```
-package.json  vite.config.ts  tsconfig.json  Dockerfile  docker-compose.yml
+package.json  vite.config.ts  tsconfig.json  eslint.config.js  Dockerfile  docker-compose.yml
 src/
-  shared/types.ts              # API types used by both sides
+  shared/
+    types.ts                   # API types used by both sides
+    format.ts                  # dates, durations, "Above 5°C for 2 h 15 m…"
   server/
-    domain/                    # pure functions, tested first (TDD)
-      config.ts                # thresholds: limit, gap, brief, trend
-      parseTimestamp.ts
-      parseLoggerFile.ts       # finds columns, unit, logger ID
-      analyze.ts               # excursions, gaps, trend, status
-    db.ts                      # schema + queries
-    app.ts                     # Express routes
-    index.ts                   # starts the server on 0.0.0.0 and prints the Wi-Fi URL
+    index.ts                   # starts the server on 0.0.0.0, prints the Wi-Fi URL
+    app.ts                     # builds the Express app (no listen: tests use it directly)
+    db.ts                      # opens SQLite, schema, transactions
+    http.ts                    # HttpError, input checks, the one error handler
+    seed.ts                    # 12 branches, fridges and loggers on first run
+    domain/                    # pure functions, no I/O, tested first
+      config.ts  parseTimestamp.ts  parseLoggerFile.ts  analyze.ts
+    features/
+      settings/    settings.routes.ts  fridges.repository.ts  loggers.repository.ts
+      readings/    readings.repository.ts
+      uploads/     uploads.routes.ts   uploads.service.ts
+      monitoring/  monitoring.routes.ts  monitoring.service.ts   # overview, fridge page, report
+    test/api.ts                # test app on an in-memory DB + setup shortcuts
   client/
-    pages/ Upload, Overview, Fridge, Report, Settings
-    components/ StatusTile, TempChart, ...
-    api.ts
+    index.html  main.tsx  index.css
+    app/         App.tsx (layout, nav, routes)
+    features/    overview/  fridge/  upload/  report/  settings/
+    components/  StatusDot, PeriodPicker, … (used by more than one screen)
+    lib/         api.ts (fetch wrapper), useApi.ts
+scripts/generateSampleData.ts
 sample-data/                   # made-up logger files, one week, 12 branches
 docs/ SPEC.md PLAN.md
 README.md NOTES.md CLAUDE.md
@@ -41,7 +59,7 @@ README.md NOTES.md CLAUDE.md
 ## Database
 
 ```
-fridges(id, branch, name, max_temp_c DEFAULT 5)
+fridges(id, branch, name, limit_c DEFAULT 5, UNIQUE(branch, name) NOCASE)
 loggers(id TEXT PK, unit 'C'|'F' DEFAULT 'C')
 assignments(id, logger_id, fridge_id, start_ts, end_ts NULL)
 readings(logger_id, ts, temp_c NULL /* NULL = ERR */, PRIMARY KEY (logger_id, ts))
@@ -72,3 +90,11 @@ readings(logger_id, ts, temp_c NULL /* NULL = ERR */, PRIMARY KEY (logger_id, ts
 9. **Docs**: README (clone → running), NOTES.md (time spent, decisions, questions for Summer, what's not done, AI notes), CLAUDE.md (project rules for the AI tool).
 
 I'll commit after each step, so the history shows the red → green steps.
+
+## Sources (folder structure research)
+
+- [Node.js Best Practices: structure by components](https://lkcozy.github.io/code-notes/node)
+- [How to Structure a Production Node.js Application (2026)](https://oneuptime.com/blog/post/2026-01-26-structure-production-nodejs-application/view)
+- [Organizing an Express.js project structure (LogRocket)](https://blog.logrocket.com/organizing-express-js-project-structure-better-productivity/comment-page-1)
+- [Bulletproof React: project structure](https://github.com/doorahmie/bulletproof-react/blob/master/docs/project-structure.md)
+- [Feature-based architecture in React](https://dev.to/alexey79/feature-based-architecture-in-react-a-structure-that-scales-without-turning-into-chaos-32mo)
