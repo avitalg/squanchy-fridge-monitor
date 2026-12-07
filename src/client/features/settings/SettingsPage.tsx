@@ -1,11 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { FridgeInfo, Unit } from '../../../shared/types.ts';
-import { panelClass, selectClass } from '../../components/controls.ts';
+import type { FridgeInfo } from '../../../shared/types.ts';
+import { panelClass } from '../../components/controls.ts';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { api, type FridgeFormValues } from '../../lib/api.ts';
 import { queries } from '../../lib/queries.ts';
-import { AssignLoggerForm } from './AssignLoggerForm.tsx';
 import { FridgeForm } from './FridgeForm.tsx';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -73,9 +72,6 @@ function FridgeRow({ fridge, branches }: { fridge: FridgeInfo; branches: string[
 export function SettingsPage() {
   const { data, error } = useQuery(queries.settings());
   const createFridge = useMutation({ mutationFn: api.createFridge });
-  const saveUnit = useMutation({
-    mutationFn: ({ id, unit }: { id: string; unit: Unit }) => api.saveLogger(id, unit),
-  });
   if (error) {
     return <ErrorMessage message={error.message} />;
   }
@@ -84,17 +80,16 @@ export function SettingsPage() {
   }
 
   const branches = [...new Set(data.fridges.map((fridge) => fridge.branch))];
-  const fridgeName = (id: number | null) => {
-    const fridge = data.fridges.find((candidate) => candidate.id === id);
-    return fridge ? `${fridge.branch} · ${fridge.name}` : 'Not in a fridge';
-  };
-  // Show the unit just chosen while it saves, not the old one.
-  const unitOf = (id: string, saved: Unit): Unit =>
-    saveUnit.isPending && saveUnit.variables.id === id ? saveUnit.variables.unit : saved;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          To move a logger, use the Logger section of its new fridge. A logger that reads °F is
+          fixed when you upload its file.
+        </p>
+      </div>
 
       <Section title="Fridges">
         {branches.map((branch) => (
@@ -121,42 +116,6 @@ export function SettingsPage() {
             }}
           />
         </div>
-      </Section>
-
-      <Section title="Put a logger in a fridge">
-        <AssignLoggerForm
-          fridges={data.fridges}
-          loggerIds={data.loggers.map((logger) => logger.id)}
-        />
-      </Section>
-
-      <Section title="Loggers">
-        <p className="text-xs text-slate-500">
-          Set °F for loggers that show Fahrenheit (like the old one in Haifa). Their readings are
-          stored in °C.
-        </p>
-        <ul className="divide-y divide-slate-100">
-          {data.loggers.map((logger) => (
-            <li key={logger.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-              <span>
-                <span className="font-medium">{logger.id}</span>
-                <span className="text-slate-500"> · {fridgeName(logger.fridgeId)}</span>
-              </span>
-              <select
-                aria-label={`Unit for ${logger.id}`}
-                value={unitOf(logger.id, logger.unit)}
-                onChange={(event) =>
-                  saveUnit.mutate({ id: logger.id, unit: event.target.value as Unit })
-                }
-                className={`${selectClass} w-24 font-medium`}
-              >
-                <option value="C">°C</option>
-                <option value="F">°F</option>
-              </select>
-            </li>
-          ))}
-        </ul>
-        {saveUnit.error && <ErrorMessage message={saveUnit.error.message} />}
       </Section>
     </div>
   );

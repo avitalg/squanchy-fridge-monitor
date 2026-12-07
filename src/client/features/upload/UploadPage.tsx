@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type DragEvent, useState } from 'react';
 import { Link } from 'react-router';
-import type { UploadFileInput, UploadResult } from '../../../shared/types.ts';
+import type { Unit, UploadFileInput, UploadResult } from '../../../shared/types.ts';
 import { primaryButtonClass, textLinkClass } from '../../components/controls.ts';
 import { ErrorMessage } from '../../components/PageState.tsx';
 import { api } from '../../lib/api.ts';
@@ -26,8 +26,14 @@ export function UploadPage() {
     mutationFn: (next: UploadFileInput[]) => api.upload(next, false),
     onSuccess: setResult,
   });
-  const isBusy = preview.isPending || save.isPending;
-  const error = preview.error ?? save.error;
+  // The unit is a logger setting, so the files are read again with it.
+  const useUnit = useMutation({
+    mutationFn: ({ loggerId, unit }: { loggerId: string; unit: Unit }) =>
+      api.saveLogger(loggerId, unit),
+    onSuccess: () => preview.mutate(files),
+  });
+  const isBusy = preview.isPending || save.isPending || useUnit.isPending;
+  const error = preview.error ?? save.error ?? useUnit.error;
 
   const show = (next: UploadFileInput[]) => {
     setFiles(next);
@@ -128,6 +134,7 @@ export function UploadPage() {
                 preview={preview}
                 loggerIds={loggerIds}
                 onPickLogger={(loggerId) => pickLogger(index, loggerId)}
+                onUseUnit={(loggerId, unit) => useUnit.mutate({ loggerId, unit })}
                 saved={result.saved}
               />
             ))}

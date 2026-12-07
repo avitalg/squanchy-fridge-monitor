@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   describeProblem,
@@ -15,6 +16,7 @@ import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { queries } from '../../lib/queries.ts';
+import { MoveLoggerForm } from './MoveLoggerForm.tsx';
 import { TempChart } from './TempChart.tsx';
 
 function Section({
@@ -72,6 +74,7 @@ function Rules({ rules }: { rules: [term: React.ReactNode, meaning: string][] })
 export function FridgePage() {
   const id = Number(useParams().id);
   const period = usePeriodFromUrl();
+  const [isMovingLogger, setIsMovingLogger] = useState(false);
   const { data, error } = useQuery({
     ...queries.fridge(id, period),
     // A new period of this fridge keeps the chart up while it loads. Another fridge does not.
@@ -204,11 +207,23 @@ export function FridgePage() {
       <Section
         title="Logger"
         action={
-          <Link to="/settings" className={`text-sm ${textLinkClass}`}>
-            Change
-          </Link>
+          !isMovingLogger && (
+            <button
+              type="button"
+              onClick={() => setIsMovingLogger(true)}
+              aria-label="Change logger"
+              className="rounded-lg px-2 py-0.5 text-sm font-medium text-sky-700 hover:bg-sky-50"
+            >
+              Change
+            </button>
+          )
         }
       >
+        {isMovingLogger && (
+          <div className="mb-4 rounded-xl bg-slate-50 p-3">
+            <MoveLoggerForm fridgeId={fridge.id} onDone={() => setIsMovingLogger(false)} />
+          </div>
+        )}
         {data.loggerHistory.length === 0 ? (
           <p className="text-sm text-slate-500">No logger yet</p>
         ) : (

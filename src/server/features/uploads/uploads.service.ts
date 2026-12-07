@@ -1,4 +1,10 @@
-import type { FilePreview, Reading, UploadFileInput, UploadResult } from '../../../shared/types.ts';
+import type {
+  FilePreview,
+  Reading,
+  Unit,
+  UploadFileInput,
+  UploadResult,
+} from '../../../shared/types.ts';
 import { formatDateTime, formatDuration } from '../../../shared/format.ts';
 import type { Db } from '../../db.ts';
 import { analyze } from '../../domain/analyze.ts';
@@ -10,6 +16,15 @@ import { ensureLogger, fridgesOfLogger, getLogger } from '../settings/loggers.re
 const MAX_GAPS_LISTED = 3;
 /** A fridge in °C never reads this warm, and one in °F never reads this cold. */
 const UNIT_SANITY_LINE = 20;
+
+/** A fridge near 3°C reads about 38 in °F, so the two are far apart. `null` when `unit` fits. */
+function betterUnit(typicalValue: number | null, unit: Unit): Unit | null {
+  if (typicalValue === null) {
+    return null;
+  }
+  const looksLike = typicalValue > UNIT_SANITY_LINE ? 'F' : 'C';
+  return looksLike === unit ? null : looksLike;
+}
 
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -68,18 +83,16 @@ function processFile(db: Db, file: UploadFileInput, save: boolean): FilePreview 
   if (analysis.gaps.length > MAX_GAPS_LISTED) {
     problems.push(`…and ${plural(analysis.gaps.length - MAX_GAPS_LISTED, 'more gap')}`);
   }
-  if (unitSource !== 'file' && typicalValue !== null) {
-    if (unit === 'C' && typicalValue > UNIT_SANITY_LINE) {
-      problems.push('Values look like °F but the logger is set to °C: check its unit in Settings');
-    }
-    if (unit === 'F' && typicalValue < UNIT_SANITY_LINE) {
-      problems.push('Values look like °C but the logger is set to °F: check its unit in Settings');
-    }
+  const suggestedUnit = unitSource === 'file' ? null : betterUnit(typicalValue, unit);
+  if (suggestedUnit !== null) {
+    problems.push(`Values look like °${suggestedUnit}, but this logger is set to °${unit}`);
   }
   if (loggerId === null) {
     problems.push('Logger not found in the file: choose one');
   } else if (readings.length > 0 && fridges.length === 0) {
-    problems.push(`Logger ${loggerId} is not in a fridge for these dates: assign it in Settings`);
+    problems.push(
+      `Logger ${loggerId} is not in a fridge for these dates: put it in one from the fridge page`,
+    );
   }
 
   return {
@@ -94,6 +107,7 @@ function processFile(db: Db, file: UploadFileInput, save: boolean): FilePreview 
     first,
     last,
     problems,
+    suggestedUnit,
   };
 }
 

@@ -125,6 +125,8 @@ export interface FilePreview {
   first: string | null;
   last: string | null;
   problems: string[];
+  /** The unit the values look like, when it is not the one used. The preview offers to switch. */
+  suggestedUnit: Unit | null;
 }
 
 export interface UploadResult {

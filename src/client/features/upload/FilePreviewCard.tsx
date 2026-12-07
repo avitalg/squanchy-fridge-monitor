@@ -1,4 +1,4 @@
-import type { FilePreview } from '../../../shared/types.ts';
+import type { FilePreview, Unit } from '../../../shared/types.ts';
 import { formatDateTime } from '../../../shared/format.ts';
 import { panelClass, selectClass } from '../../components/controls.ts';
 
@@ -7,6 +7,8 @@ interface Props {
   /** Known loggers, offered when the file does not say which one it is. */
   loggerIds: string[];
   onPickLogger: (loggerId: string) => void;
+  /** Saves the logger's unit, when its values look like the other one. */
+  onUseUnit?: (loggerId: string, unit: Unit) => void;
   saved?: boolean;
 }
 
@@ -19,7 +21,14 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-export function FilePreviewCard({ preview, loggerIds, onPickLogger, saved = false }: Props) {
+export function FilePreviewCard({
+  preview,
+  loggerIds,
+  onPickLogger,
+  onUseUnit,
+  saved = false,
+}: Props) {
+  const { loggerId, suggestedUnit } = preview;
   const selectId = `logger-${preview.fileName}`;
   return (
     <article className={`${panelClass} text-sm`}>
@@ -78,6 +87,17 @@ export function FilePreviewCard({ preview, loggerIds, onPickLogger, saved = fals
           {preview.problems.map((problem) => (
             <li key={problem}>{problem}</li>
           ))}
+          {onUseUnit && loggerId !== null && suggestedUnit !== null && !saved && (
+            <li>
+              <button
+                type="button"
+                onClick={() => onUseUnit(loggerId, suggestedUnit)}
+                className="mt-1 rounded-lg bg-amber-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-800"
+              >
+                Use °{suggestedUnit} for {loggerId}
+              </button>
+            </li>
+          )}
         </ul>
       ) : (
         <p className="mt-2 rounded-md bg-emerald-50 p-2 text-emerald-800">No problems found</p>
