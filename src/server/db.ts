@@ -39,7 +39,11 @@ export function openDb(path: string): Db {
   return db;
 }
 
+/** Runs `work` in one transaction; inside another transaction it just joins it. */
 export function inTransaction<T>(db: Db, work: () => T): T {
+  if (db.isTransaction) {
+    return work();
+  }
   db.exec('BEGIN');
   try {
     const result = work();
