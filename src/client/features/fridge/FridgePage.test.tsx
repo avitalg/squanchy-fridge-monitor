@@ -143,7 +143,7 @@ describe('FridgePage', () => {
     renderAt('/fridges/1');
 
     expect(await screen.findByRole('heading', { name: 'Times above 5°C' })).toBeInTheDocument();
-    const table = within(screen.getByRole('table'));
+    const table = within(screen.getByRole('list', { name: 'Times above 5°C' }));
     expect(table.getByText('Over 30 min')).toBeInTheDocument();
     expect(table.getByText('Door opening')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'About times above 5°C' })).toBeInTheDocument();

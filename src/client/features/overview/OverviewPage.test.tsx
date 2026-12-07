@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import type { FridgeSummary, Overview, Status } from '../../../shared/types.ts';
@@ -84,6 +84,26 @@ describe('OverviewPage filters', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Branch' }), 'Jerusalem');
     expect(screen.getByText('No fridges match these filters.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Walk-in/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('OverviewPage layout', () => {
+  it('puts the fridges that need attention first and lists the rest as all good', async () => {
+    vi.mocked(api.overview).mockResolvedValue(overview);
+    renderWithClient(
+      <MemoryRouter>
+        <OverviewPage />
+      </MemoryRouter>,
+    );
+
+    const attention = within(await screen.findByRole('region', { name: 'Needs attention' }));
+    expect(attention.getByRole('link', { name: /Haifa Dairy/ })).toBeInTheDocument();
+    expect(attention.getByRole('link', { name: /Jerusalem Walk-in/ })).toBeInTheDocument();
+    expect(attention.queryByRole('link', { name: /Pastry/ })).not.toBeInTheDocument();
+
+    const allGood = within(screen.getByRole('region', { name: 'All good' }));
+    expect(allGood.getByRole('link', { name: /Haifa Pastry/ })).toBeInTheDocument();
+    expect(allGood.queryByRole('link', { name: /Dairy/ })).not.toBeInTheDocument();
   });
 });
 

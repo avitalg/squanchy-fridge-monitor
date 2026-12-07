@@ -6,7 +6,9 @@ import { api } from '../../lib/api.ts';
 import { renderWithClient } from '../../test/render.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
 
-vi.mock('../../lib/api.ts', () => ({ api: { settings: vi.fn(), saveLogger: vi.fn() } }));
+vi.mock('../../lib/api.ts', () => ({
+  api: { settings: vi.fn(), saveLogger: vi.fn(), deleteFridge: vi.fn() },
+}));
 
 const settings = (unit: 'C' | 'F'): SettingsData => ({
   fridges: [{ id: 1, branch: 'Haifa', name: 'Dairy', limitC: 5, loggerId: 'TL-0231' }],
@@ -36,5 +38,28 @@ describe('SettingsPage', () => {
     await user.selectOptions(await screen.findByLabelText('Unit for TL-0231'), 'F');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Logger not found');
+  });
+
+  it('keeps Delete inside the edit form, not on every row', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.settings).mockResolvedValue(settings('C'));
+    vi.mocked(api.deleteFridge).mockResolvedValue(undefined);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderWithClient(<SettingsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Haifa Dairy' }));
+    expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete this fridge' }));
+
+    expect(window.confirm).toHaveBeenCalled();
+    expect(api.deleteFridge).toHaveBeenCalledWith(1);
+  });
+
+  it('shows no Delete button until a fridge is being edited', async () => {
+    vi.mocked(api.settings).mockResolvedValue(settings('C'));
+    renderWithClient(<SettingsPage />);
+
+    expect(await screen.findByRole('button', { name: 'Edit Haifa Dairy' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument();
   });
 });
