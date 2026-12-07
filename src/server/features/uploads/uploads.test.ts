@@ -1,0 +1,121 @@
+import request from 'supertest';
+import type { FridgePage } from '../../../shared/types.ts';
+import { type TestApi, createTestApi, csv } from '../../test/api.ts';
+
+let api: TestApi;
+
+beforeEach(() => {
+  api = createTestApi();
+});
+
+describe('uploads', () => {
+  it('previews a file without saving it', async () => {
+    const fridgeId = await api.addFridge('Jerusalem', 'Dairy');
+    await api.assign('TL-0512', fridgeId, '2026-09-01T00:00');
+    const file = {
+      name: 'TL-0512.csv',
+      content: csv([
+        ['2026-09-14 06:00', 3.8],
+        ['2026-09-14 06:15', 3.9],
+        ['2026-09-14 06:15', 3.9],
+        ['2026-09-14 08:30', 4.0],
+      ]),
+    };
+
+    const result = await api.upload([file], true);
+
+    expect(result.files[0]).toMatchObject({
+      fileName: 'TL-0512.csv',
+      loggerId: 'TL-0512',
+      unit: 'C',
+      fridges: [{ id: fridgeId, branch: 'Jerusalem', name: 'Dairy' }],
+      readingCount: 3,
+      newReadingCount: 3,
+      savedCount: 0,
+      first: '2026-09-14T06:00:00',
+      last: '2026-09-14T08:30:00',
+    });
+    expect(result.files[0].problems).toEqual([
+      '1 duplicate row skipped',
+      'No data for 2 h 15 m from Mon 14/09 06:15',
+    ]);
+    const page: FridgePage = (await request(api.app).get(`/api/fridges/${fridgeId}`)).body;
+    expect(page.readings).toEqual([]);
+  });
+
+  it('saves readings once, even when the same file is uploaded again', async () => {
+    const fridgeId = await api.addFridge('Jerusalem', 'Dairy');
+    await api.assign('TL-0512', fridgeId, '2026-09-01T00:00');
+    const file = { name: 'TL-0512.csv', content: csv([['2026-09-14 06:00', 3.8]]) };
+
+    expect((await api.upload([file])).files[0].savedCount).toBe(1);
+    const again = (await api.upload([file])).files[0];
+
+    expect(again.savedCount).toBe(0);
+    expect(again.newReadingCount).toBe(0);
+  });
+
+  it('stores °F loggers in °C', async () => {
+    const fridgeId = await api.addFridge('Haifa', 'Dairy');
+    await request(api.app).put('/api/loggers/TL-0231').send({ unit: 'F' });
+    await api.assign('TL-0231', fridgeId, '2026-09-01T00:00');
+    const content = ['14/09/2026 06:00;38.3', '14/09/2026 06:15;39.0', '14/09/2026 06:30;ERR'].join(
+      '\n',
+    );
+
+    const preview = (await api.upload([{ name: 'TL-0231.csv', content }])).files[0];
+
+    expect(preview.unit).toBe('F');
+    expect(preview.problems).toEqual(['1 error reading (ERR)']);
+    const page: FridgePage = (await request(api.app).get(`/api/fridges/${fridgeId}`)).body;
+    expect(page.readings).toEqual([
+      { ts: '2026-09-14T06:00:00', tempC: 3.5 },
+      { ts: '2026-09-14T06:15:00', tempC: 3.9 },
+      { ts: '2026-09-14T06:30:00', tempC: null },
+    ]);
+  });
+
+  it('lets the file header unit win over the logger setting', async () => {
+    const content = 'Time,Temp (°F)\n2026-09-14 06:00,41\n';
+    const preview = (await api.upload([{ name: 'TL-0700.csv', content }], true)).files[0];
+    expect(preview.unit).toBe('F');
+    expect(preview.unitSource).toBe('file');
+  });
+
+  it('warns when the values look like the wrong unit', async () => {
+    const content = csv([['2026-09-14 06:00', 38.3]]);
+    const preview = (await api.upload([{ name: 'TL-0231.csv', content }], true)).files[0];
+    expect(preview.problems).toContain(
+      'Values look like °F but the logger is set to °C: check its unit in Settings',
+    );
+  });
+
+  it('asks for the logger when the file does not say, and uses the one picked', async () => {
+    const content = csv([['2026-09-14 06:00', 3.8]]);
+    const unknown = (await api.upload([{ name: 'export.csv', content }])).files[0];
+    expect(unknown.loggerId).toBeNull();
+    expect(unknown.savedCount).toBe(0);
+    expect(unknown.problems).toContain('Logger not found in the file: choose one');
+
+    const picked = (await api.upload([{ name: 'export.csv', content, loggerId: 'tl-0512' }]))
+      .files[0];
+    expect(picked.loggerId).toBe('TL-0512');
+    expect(picked.savedCount).toBe(1);
+  });
+
+  it('keeps readings of a logger that is not in a fridge yet, and says so', async () => {
+    const content = csv([['2026-09-14 06:00', 3.8]]);
+    const preview = (await api.upload([{ name: 'TL-0999.csv', content }])).files[0];
+    expect(preview.savedCount).toBe(1);
+    expect(preview.fridges).toEqual([]);
+    expect(preview.problems).toContain(
+      'Logger TL-0999 is not in a fridge for these dates: assign it in Settings',
+    );
+  });
+
+  it('reports a file with no readings', async () => {
+    const preview = (await api.upload([{ name: 'TL-0512.csv', content: 'hello' }], true)).files[0];
+    expect(preview.readingCount).toBe(0);
+    expect(preview.problems).toContain('No readings found in this file');
+  });
+});
