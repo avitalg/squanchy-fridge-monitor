@@ -1,5 +1,11 @@
 import type { Analysis } from './types.ts';
-import { describeProblem, formatDateTime, formatDuration, formatTemp } from './format.ts';
+import {
+  describeProblem,
+  describeTrend,
+  formatDateTime,
+  formatDuration,
+  formatTemp,
+} from './format.ts';
 
 describe('formatDateTime', () => {
   it('shows day name, day/month and time', () => {
@@ -91,6 +97,12 @@ describe('describeProblem', () => {
     );
   });
 
+  it('says "1 error reading", not "1 error readings"', () => {
+    expect(describeProblem({ ...base, status: 'amber', errorReadings: 1 }, 5)).toBe(
+      '1 error reading',
+    );
+  });
+
   it('names the gap, not a small rise, when the gap is what made the fridge amber', () => {
     const gap = { start: '2026-09-14T06:15:00', end: '2026-09-14T08:30:00', minutes: 135 };
     expect(describeProblem({ ...base, status: 'amber', gaps: [gap], trendCPerDay: 0.3 }, 5)).toBe(
@@ -101,5 +113,17 @@ describe('describeProblem', () => {
   it('describes grey and green fridges', () => {
     expect(describeProblem({ ...base, status: 'grey', latest: null }, 5)).toBe('No data');
     expect(describeProblem(base, 5)).toBe('All good');
+  });
+});
+
+describe('describeTrend', () => {
+  it.each([
+    [null, null],
+    [0, 'Steady over the last day'],
+    [-0, 'Steady over the last day'],
+    [0.4, 'Warming 0.4°C a day over the last day'],
+    [-0.6, 'Cooling 0.6°C a day over the last day'],
+  ])('words a trend of %s', (trend, expected) => {
+    expect(describeTrend(trend)).toBe(expected);
   });
 });

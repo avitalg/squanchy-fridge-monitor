@@ -96,4 +96,22 @@ describe('FridgePage', () => {
     resolveNext(page(1, 'Dairy'));
     expect(await screen.findByRole('heading', { name: 'Dairy' })).toBeInTheDocument();
   });
+
+  // Haifa / Dairy in the sample week: one ERR cell, temperature flat over the last day.
+  it('words a flat trend and a single error reading plainly', async () => {
+    const haifa = page(1, 'Dairy');
+    vi.mocked(api.fridge).mockResolvedValue({
+      ...haifa,
+      analysis: { ...haifa.analysis, status: 'amber', errorReadings: 1, trendCPerDay: 0 },
+    });
+
+    renderAt('/fridges/1');
+
+    expect(await screen.findByText('Steady over the last day.')).toBeInTheDocument();
+    expect(
+      screen.getByText('The logger wrote an error instead of a temperature once.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/0°C a day/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/1 times/)).not.toBeInTheDocument();
+  });
 });
