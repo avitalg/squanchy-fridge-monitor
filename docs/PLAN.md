@@ -2,16 +2,16 @@
 
 ## Stack (and why it's this small)
 
-| Piece | Choice | Why |
-| --- | --- | --- |
-| Language | TypeScript everywhere | One language, shared types between server and client. |
-| Server | Node 24 + Express | Node 24 runs `.ts` files as they are (no build step for the server). |
-| Database | SQLite through the built-in `node:sqlite` | Nothing to install, nothing to compile, one file on disk. |
-| CSV | `papaparse` | Finds the separator by itself and handles quoted cells. |
-| Client | React + Vite + React Router | As asked. Mobile-first plain CSS, no UI kit. |
-| Chart | Recharts | `ReferenceLine` for 5°C, `ReferenceArea` for excursions and gaps. |
-| Tests | Vitest (+ Supertest for the API, Testing Library for a few UI pieces) | One test runner for everything. |
-| Style | ESLint + Prettier with `semi: true` | Semicolons at the end of every statement, enforced by the tools. |
+| Piece    | Choice                                                                | Why                                                                  |
+| -------- | --------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Language | TypeScript everywhere                                                 | One language, shared types between server and client.                |
+| Server   | Node 24 + Express                                                     | Node 24 runs `.ts` files as they are (no build step for the server). |
+| Database | SQLite through the built-in `node:sqlite`                             | Nothing to install, nothing to compile, one file on disk.            |
+| CSV      | `papaparse`                                                           | Finds the separator by itself and handles quoted cells.              |
+| Client   | React + Vite + React Router                                           | As asked. Mobile-first plain CSS, no UI kit.                         |
+| Chart    | Recharts                                                              | `ReferenceLine` for 5°C, `ReferenceArea` for excursions and gaps.    |
+| Tests    | Vitest (+ Supertest for the API, Testing Library for a few UI pieces) | One test runner for everything.                                      |
+| Style    | ESLint + Prettier with `semi: true`                                   | Semicolons at the end of every statement, enforced by the tools.     |
 
 **One package, not a monorepo.** There is one `package.json` and one `npm install`. Uploads are sent as JSON (`{ name, content }`), because the files are a few KB each, so there is no multipart library. There is no ORM and no state library.
 
@@ -48,15 +48,15 @@ readings(logger_id, ts, temp_c NULL /* NULL = ERR */, PRIMARY KEY (logger_id, ts
 
 ## API
 
-| Method | Path | What it does |
-| --- | --- | --- |
-| POST | `/api/uploads?dryRun=true` | Parse the files and return the preview. Nothing is saved. |
-| POST | `/api/uploads` | Same request, saves the readings (`INSERT OR IGNORE`). |
-| GET | `/api/overview` | Branches → fridges with status, latest reading and main problem. |
-| GET | `/api/fridges/:id?from&to` | Readings, analysis and logger history. |
-| GET | `/api/report?from&to&branch` | Excursions and gaps per fridge. |
-| GET/POST/PUT/DELETE | `/api/fridges`, `/api/loggers` | Settings. |
-| POST | `/api/assignments` | Put a logger in a fridge from a date (ends its previous assignment). |
+| Method              | Path                           | What it does                                                         |
+| ------------------- | ------------------------------ | -------------------------------------------------------------------- |
+| POST                | `/api/uploads?dryRun=true`     | Parse the files and return the preview. Nothing is saved.            |
+| POST                | `/api/uploads`                 | Same request, saves the readings (`INSERT OR IGNORE`).               |
+| GET                 | `/api/overview`                | Branches → fridges with status, latest reading and main problem.     |
+| GET                 | `/api/fridges/:id?from&to`     | Readings, analysis and logger history.                               |
+| GET                 | `/api/report?from&to&branch`   | Excursions and gaps per fridge.                                      |
+| GET/POST/PUT/DELETE | `/api/fridges`, `/api/loggers` | Settings.                                                            |
+| POST                | `/api/assignments`             | Put a logger in a fridge from a date (ends its previous assignment). |
 
 ## Steps (TDD: failing test → make it pass → tidy up)
 
