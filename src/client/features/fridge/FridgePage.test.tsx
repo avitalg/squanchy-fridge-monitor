@@ -107,7 +107,7 @@ describe('FridgePage', () => {
 
     renderAt('/fridges/1');
 
-    expect(await screen.findByText('Steady over the last day.')).toBeInTheDocument();
+    expect(await screen.findByText('Steady.')).toBeInTheDocument();
     expect(
       screen.getByText('The logger wrote an error instead of a temperature once.'),
     ).toBeInTheDocument();
