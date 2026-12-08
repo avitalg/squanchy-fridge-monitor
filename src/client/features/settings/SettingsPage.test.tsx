@@ -7,7 +7,7 @@ import { renderWithClient } from '../../test/render.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
 
 vi.mock('../../lib/api.ts', () => ({
-  api: { settings: vi.fn(), deleteFridge: vi.fn() },
+  api: { settings: vi.fn(), deleteFridge: vi.fn(), updateFridge: vi.fn() },
 }));
 
 const settings = (unit: 'C' | 'F'): SettingsData => ({
@@ -41,6 +41,24 @@ describe('SettingsPage', () => {
 
     expect(window.confirm).toHaveBeenCalled();
     expect(api.deleteFridge).toHaveBeenCalledWith(1);
+  });
+
+  it('lets the limit be cleared to type a new one, and does not save an empty limit as 0', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.settings).mockResolvedValue(settings('C'));
+    vi.mocked(api.updateFridge).mockResolvedValue(undefined);
+    renderWithClient(<SettingsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Haifa Dairy' }));
+    const limit = screen.getByLabelText('Limit °C');
+    await user.clear(limit);
+    expect(limit).toHaveValue(null);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(api.updateFridge).not.toHaveBeenCalled();
+
+    await user.type(limit, '8');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(api.updateFridge).toHaveBeenCalledWith(1, { branch: 'Haifa', name: 'Dairy', limitC: 8 });
   });
 
   it('shows no Delete button until a fridge is being edited', async () => {
