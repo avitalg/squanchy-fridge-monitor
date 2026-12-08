@@ -1,7 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import type { FridgeSummary } from '../../../shared/types.ts';
-import { formatDate, formatDuration } from '../../../shared/format.ts';
 import {
   labelClass,
   panelClass,
@@ -15,18 +14,19 @@ import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
 import { queries } from '../../lib/queries.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
+import {
+  matching,
+  reportFilename,
+  reportIntro,
+  reportPdf,
+  savePdf,
+  summaryFor,
+  timesFrom,
+  type Times,
+} from './reportPdf.ts';
 
-function FridgeReport({ fridge }: { fridge: FridgeSummary }) {
-  const { analysis } = fridge;
-  const sustained = analysis.excursions.filter((excursion) => !excursion.brief);
-  const minutesAbove = sustained.reduce((sum, excursion) => sum + excursion.durationMinutes, 0);
-  let summary = `Stayed at or under ${fridge.limitC}°C the whole time.`;
-  if (analysis.latest === null) {
-    summary = 'No readings for these dates.';
-  } else if (sustained.length > 0) {
-    summary = `Above ${fridge.limitC}°C ${sustained.length} time${sustained.length === 1 ? '' : 's'}, ${formatDuration(minutesAbove)} in total.`;
-  }
-  const briefCount = analysis.excursions.length - sustained.length;
+function FridgeReport({ fridge, times }: { fridge: FridgeSummary; times: Times }) {
+  const shown = matching(fridge.analysis.excursions, times);
 
   return (
     <article className="break-inside-avoid border-t border-slate-200 py-3">
@@ -36,23 +36,15 @@ function FridgeReport({ fridge }: { fridge: FridgeSummary }) {
           · logger {fridge.loggerId ?? '—'} · limit {fridge.limitC}°C
         </span>
       </h3>
-      <p className="text-sm">
-        {summary}
-        {briefCount > 0 &&
-          ` ${briefCount === 1 ? '1 door opening' : `${briefCount} door openings`} (${BRIEF_EXCURSION_MINUTES} minutes or less), shown in grey.`}
-      </p>
-      {analysis.excursions.length > 0 && (
+      <p className="text-sm">{summaryFor(fridge, times)}</p>
+      {shown.length > 0 && (
         <div className="mt-2">
-          <ExcursionList
-            excursions={analysis.excursions}
-            label={`Times above ${fridge.limitC}°C`}
-            withYear
-          />
+          <ExcursionList excursions={shown} label={`Times above ${fridge.limitC}°C`} withYear />
         </div>
       )}
-      {analysis.gaps.length > 0 && (
+      {fridge.analysis.gaps.length > 0 && (
         <div className="mt-2">
-          <GapList gaps={analysis.gaps} withYear />
+          <GapList gaps={fridge.analysis.gaps} withYear />
         </div>
       )}
     </article>
@@ -65,6 +57,7 @@ export function ReportPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const period = usePeriodFromUrl();
   const branch = searchParams.get('branch') ?? '';
+  const times = timesFrom(searchParams.get('times'));
   const settings = useQuery(queries.settings());
   const { data, error } = useQuery({
     ...queries.report(period, branch),
@@ -78,6 +71,15 @@ export function ReportPage() {
       next.set('branch', value);
     } else {
       next.delete('branch');
+    }
+    setSearchParams(next);
+  };
+  const chooseTimes = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value === 'all') {
+      next.delete('times');
+    } else {
+      next.set('times', value);
     }
     setSearchParams(next);
   };
@@ -97,7 +99,7 @@ export function ReportPage() {
           )}
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <label className={`${labelClass} min-w-0 flex-1 sm:max-w-56`}>
+          <label className={`${labelClass} w-full sm:w-56`}>
             Branch
             <select
               value={branch}
@@ -112,8 +114,33 @@ export function ReportPage() {
               ))}
             </select>
           </label>
-          <button onClick={() => window.print()} className={primaryButtonClass}>
-            Print or save as PDF
+          <label className={`${labelClass} w-full sm:w-56`}>
+            Times above the limit
+            <select
+              value={times}
+              onChange={(event) => chooseTimes(event.target.value)}
+              className={`${selectClass} w-full font-medium`}
+            >
+              <option value="all">All</option>
+              <option value="over">Over {BRIEF_EXCURSION_MINUTES} minutes</option>
+              <option value="door">Door openings</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              if (!data) {
+                return;
+              }
+              savePdf(
+                reportPdf({ period: data.period, branch, times, fridges: data.fridges }),
+                reportFilename(data.period, branch, times),
+              );
+            }}
+            disabled={!data}
+            className={`${primaryButtonClass} w-full sm:w-auto`}
+          >
+            Download PDF
           </button>
         </div>
       </header>
@@ -128,12 +155,7 @@ export function ReportPage() {
             <h2 className="text-lg font-bold tracking-tight">
               Squanchy Bakery: fridge temperatures
             </h2>
-            <p className="text-sm text-slate-600">
-              {formatDate(data.period.from, { withYear: true })} to{' '}
-              {formatDate(data.period.to, { withYear: true })}
-              {branch && ` · ${branch}`}. Each time runs from the first reading above the limit to
-              the first reading at or under it again.
-            </p>
+            <p className="text-sm text-slate-600">{reportIntro(data.period, branch, times)}</p>
           </header>
           {[...byBranch].map(([branchName, fridges]) => (
             <section key={branchName} className="mt-4">
@@ -141,7 +163,7 @@ export function ReportPage() {
                 {branchName}
               </h2>
               {fridges.map((fridge) => (
-                <FridgeReport key={fridge.id} fridge={fridge} />
+                <FridgeReport key={fridge.id} fridge={fridge} times={times} />
               ))}
             </section>
           ))}
