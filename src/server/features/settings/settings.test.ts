@@ -31,6 +31,35 @@ describe('settings', () => {
     expect(response.status).toBe(400);
   });
 
+  // Number(null), Number('') and Number(false) are all 0: a fridge with a 0°C limit is red
+  // whenever it reads above freezing, so a missing limit must never become one.
+  it.each([[null], [''], [[]], [false]])(
+    'refuses a limit that is not a number: %j',
+    async (limitC) => {
+      const create = await request(api.app)
+        .post('/api/fridges')
+        .send({ branch: 'Haifa', name: 'Dairy', limitC });
+      expect(create.status).toBe(400);
+
+      const id = await api.addFridge('Haifa', 'Pastry');
+      const update = await request(api.app)
+        .put(`/api/fridges/${id}`)
+        .send({ branch: 'Haifa', name: 'Pastry', limitC });
+      expect(update.status).toBe(400);
+      expect(((await request(api.app).get(`/api/fridges/${id}`)).body as FridgeInfo).limitC).toBe(
+        5,
+      );
+    },
+  );
+
+  it('gives a fridge the default limit when none is sent', async () => {
+    const response = await request(api.app)
+      .post('/api/fridges')
+      .send({ branch: 'Haifa', name: 'Dairy' });
+    expect(response.status).toBe(201);
+    expect((response.body as FridgeInfo).limitC).toBe(5);
+  });
+
   it('updates a fridge limit and a logger unit', async () => {
     const id = await api.addFridge('Haifa', 'Dairy');
     await request(api.app)

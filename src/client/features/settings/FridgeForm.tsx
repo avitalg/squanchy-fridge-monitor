@@ -28,15 +28,17 @@ export function FridgeForm({
   const [values, setValues] = useState<FridgeFormValues>(
     initial ?? { branch: '', name: '', limitC: 5 },
   );
+  // Kept as text so the field can be emptied to type a new number; Number('') would be 0.
+  const [limitText, setLimitText] = useState(String(values.limitC));
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
     try {
-      await onSubmit(values);
+      await onSubmit({ ...values, limitC: Number(limitText) });
       if (initial === undefined) {
-        setValues({ branch: values.branch, name: '', limitC: values.limitC });
+        setValues({ ...values, name: '' });
       }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
@@ -74,8 +76,8 @@ export function FridgeForm({
         <input
           type="number"
           step="0.5"
-          value={values.limitC}
-          onChange={(event) => setValues({ ...values, limitC: Number(event.target.value) })}
+          value={limitText}
+          onChange={(event) => setLimitText(event.target.value)}
           className={`${fieldClass} w-full`}
           required
         />
