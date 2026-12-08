@@ -2,7 +2,7 @@
 
 ## Time spent
 
-- _TODO: fill in._
+- About 10 hours.
 
 ## Decisions Summer didn't ask for, and why
 
