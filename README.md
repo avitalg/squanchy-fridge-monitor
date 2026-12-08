@@ -20,7 +20,8 @@ The app listens on port 3000 and keeps its database in `data/fridges.db`; set `P
 
 ```bash
 npm test             # all unit, API and component tests
-npm run e2e          # Summer's week in a real (headless) phone browser, on its own port and database
+npm run e2e          # Summer's week in a real (headless) phone browser, on its own port and database,
+                     # with an accessibility check (WCAG 2.1 AA, axe) of every screen
 npm run dev          # API on :3000, page with hot reload on :5173
 ```
 

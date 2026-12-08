@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
 
 /**
@@ -18,6 +19,19 @@ const card = (page: Page, fileName: string) =>
 /** A tile or row on the overview, found by what a screen reader hears: status first. */
 const fridgeLink = (page: Page, status: string, branch: string, name: string) =>
   page.getByRole('link', { name: new RegExp(`^${status}: ${branch} ${name}\\b`) });
+
+/** WCAG 2.1 A and AA, the level SPEC's accessibility decision promises. */
+async function expectAccessible(page: Page, screen: string) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const found = violations.map(
+    (violation) =>
+      `${violation.id} (${violation.impact}): ${violation.help}\n    ` +
+      violation.nodes.map((node) => node.target.join(' ')).join('\n    '),
+  );
+  expect(found, `accessibility on ${screen}`).toEqual([]);
+}
 
 async function expectNoSideways(page: Page) {
   const overflow = await page.evaluate(
@@ -232,6 +246,43 @@ test('E9 moving a logger: an earlier date corrects it, a typo is caught twice', 
   await expect(page.getByText('since Sat 19/09/2026 08:00')).toBeVisible();
 });
 
+test('E12a every screen passes the WCAG 2.1 AA checks, with data on it', async ({ page }) => {
+  await page.goto('/');
+  await expect(fridgeLink(page, 'Problem', 'Beersheba', 'Walk-in')).toBeVisible();
+  await expectAccessible(page, 'the overview');
+
+  await page.getByRole('button', { name: /^Check/ }).click();
+  await expect(page).toHaveURL(/status=amber/);
+  await expectAccessible(page, 'the overview filtered to Check');
+
+  await fridgeLink(page, 'Check', 'Haifa', 'Dairy').click();
+  await expect(page.getByText('Error (ERR)')).toBeVisible();
+  await expectAccessible(page, 'a fridge page with a chart');
+  await page.getByRole('button', { name: 'Change dates' }).click();
+  await expectAccessible(page, 'a fridge page with the date picker open');
+
+  await page.goto('/upload');
+  await page.getByLabel(/Choose files/).setInputFiles(sampleFiles.slice(0, 3));
+  await expect(page.locator('article').first()).toBeVisible();
+  await expectAccessible(page, 'the upload previews');
+
+  await page.goto('/report?branch=Rishon+LeZion');
+  await expect(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
+  await expectAccessible(page, 'the report');
+
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expectAccessible(page, 'settings');
+
+  await page.goto('/?from=2026-09-20&to=2026-09-14');
+  await expect(page.getByText(/can't be shown/)).toBeVisible();
+  await expectAccessible(page, 'a fixed link with its note');
+
+  await page.goto('/nope');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await expectAccessible(page, 'the not-found page');
+});
+
 test('E10 links that cannot be shown as sent are fixed and explained', async ({ page }) => {
   await page.goto('/?from=2025-01-01&to=2026-09-20&status=red');
   await expect(page.getByRole('status').filter({ hasText: "can't be shown" })).toContainText(
@@ -259,7 +310,7 @@ test('E10 links that cannot be shown as sent are fixed and explained', async ({ 
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 });
 
-test('E12 phone layout: no sideways scrolling, thumb-sized buttons, one heading per page', async ({
+test('E12b phone layout: no sideways scrolling, thumb-sized buttons, one heading per page', async ({
   page,
 }) => {
   for (const url of ['/', '/upload', '/report', '/settings', '/fridges/1']) {

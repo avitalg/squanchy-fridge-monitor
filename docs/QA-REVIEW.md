@@ -16,7 +16,7 @@ Severity follows CLAUDE.md's priorities:
 
 ## Status after the fixes (2026-12-08)
 
-Decisions came from the questions in §3. Every fix was test-first: a `test: … (red)` commit, then the fix (`… (green)`). Now: `npm test` has 26 files and 310 tests, and `npm run e2e` runs 12 steps in a phone-sized Chromium. Lint and typecheck are clean.
+Decisions came from the questions in §3. Every fix was test-first: a `test: … (red)` commit, then the fix (`… (green)`). Now: `npm test` has 26 files and 310 tests, and `npm run e2e` runs 13 steps in a phone-sized Chromium, one of them an axe check (WCAG 2.1 A and AA) of every screen with data on it: no violations. Lint and typecheck are clean.
 
 | Finding                               | Status                               | What changed / where it is tested                                                                                                                                        |
 | ------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -36,7 +36,7 @@ Decisions came from the questions in §3. Every fix was test-first: a `test: …
 | D6 NOTES "Time spent"                 | Open                                 | Only the author knows it                                                                                                                                                 |
 | A1–A6                                 | **Pinned**                           | Each has a test that states today's behaviour (`analyze`, `parseLoggerFile`, `parseTimestamp` tests)                                                                     |
 
-Not in the E2E suite: E11 (data edge cases) is covered one level down, in the domain and API tests listed above; E12 checks the phone layout but not 200% text; E14 (a year of readings) and M1–M3 (reviewing the deliverables) are manual.
+Not in the E2E suite: E11 (data edge cases) is covered one level down, in the domain and API tests listed above; E12 checks the phone layout and runs axe, but not 200% text; E14 (a year of readings) and M1–M3 (reviewing the deliverables) are manual.
 
 ## 1. Audit and gap analysis
 
