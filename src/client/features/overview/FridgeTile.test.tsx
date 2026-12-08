@@ -71,6 +71,21 @@ describe('FridgeTile', () => {
     });
     expect(screen.getByText('No logger in this fridge')).toBeInTheDocument();
   });
+
+  it('names the error readings of a logger that has since left the fridge', () => {
+    renderTile({
+      ...rishon,
+      loggerId: null,
+      analysis: {
+        ...rishon.analysis,
+        status: 'amber',
+        latest: null,
+        excursions: [],
+        errorReadings: 4,
+      },
+    });
+    expect(screen.getByText('4 error readings')).toBeInTheDocument();
+  });
 });
 
 describe('FridgeRow', () => {

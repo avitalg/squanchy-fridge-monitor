@@ -1,5 +1,5 @@
 import type { Analysis, Excursion, FridgeSummary, Period } from '../../../shared/types.ts';
-import { reportFilename, reportPdf } from './reportPdf.ts';
+import { reportFilename, reportPdf, summaryFor } from './reportPdf.ts';
 
 const period: Period = { from: '2026-09-14', to: '2026-09-20' };
 
@@ -99,6 +99,22 @@ describe('reportPdf', () => {
     const count = Number(text.match(/\/Count (\d+)/)?.[1]);
     expect(count).toBeGreaterThan(1);
     expect(text).toContain(`Page ${count} of ${count}`);
+  });
+});
+
+describe('summaryFor', () => {
+  it('says the logger wrote only errors, not that there were no readings', () => {
+    const onlyErrors = fridge('Dairy');
+    onlyErrors.analysis = {
+      ...onlyErrors.analysis,
+      status: 'amber',
+      latest: null,
+      gaps: [],
+      errorReadings: 96,
+    };
+    expect(summaryFor(onlyErrors, 'all')).toBe(
+      'No temperatures: the logger wrote 96 error readings.',
+    );
   });
 });
 
