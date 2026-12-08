@@ -46,6 +46,8 @@ From the sample table and the email:
 4. **Inspector report**: choose a date range (and optionally a branch). For each fridge: every time it went above its limit, with start, end, duration and peak temperature, brief ones marked as such, plus the gaps where there is no data. A clean layout for printing or saving as PDF from the browser.
 5. **Settings**: fridges only (branch, name, limit, default 5°C). A logger is moved from the Logger section of its new fridge's page ("TL-0417 is in Display 2 from 17/09/2026 06:00"; this ends its previous assignment automatically). Putting a logger in the fridge it is already in, from an **earlier** time, corrects the date it was put in (the form starts at "now", so a late upload would otherwise be stuck); it is refused only if it would reach back into a time the logger or the fridge was in another assignment. A logger's unit is set from the upload preview, where a wrong one shows up.
 
+**[Decision]** The overview can be filtered by dates, branch and colour (the Problem / Check / OK chips). Summer has 12 branches, and most weeks nearly all fridges are green, so she needs to reach the one that isn't, or one branch, in a tap. The dates let the inspector's older questions use the same screen. Filters are kept in the URL (shareable, survive refresh and the back button) and only hide tiles: statuses are always computed from all the data, so a filter can't hide a problem from the colours or the counts.
+
 **[Decision]** The overview period is the last 7 days up to the newest reading in the system, not up to "today". Uploads are weekly, so "today" would make everything grey between uploads.
 
 ## 4. Date parsing: one function for every format
