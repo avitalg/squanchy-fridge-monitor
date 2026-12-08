@@ -16,6 +16,7 @@
 - **Date ranges are capped at a year.** SQLite in Node is synchronous, so one huge request would make the phone wait. A year is enough for an inspector.
 - **Uploading the same file twice adds nothing** (one reading per logger per time), so branch managers can resend safely.
 - **A preview before saving.** Each file shows the logger, fridge, unit and problems it was read as. A file without a logger ID asks Summer to pick one.
+- **CSV and TXT only, no Excel.** Branch managers send one file per logger; Summer's combined Excel sheet is the manual step this app replaces, so it isn't an input. The email never says what format the loggers export, and small loggers usually export CSV. Reading Excel would need a new library and a guess at the layout of a sheet we've never seen, and a wrong guess puts readings under the wrong fridge. The parser works on rows of cells, so if a branch really sends `.xlsx`, adding it means only reading the sheet into rows. Until then, "Save as CSV" works. It's the first question for Summer below.
 - **Readings from a logger that isn't in a fridge yet are kept,** with a warning. They show up as soon as it's put in a fridge (from that fridge's page).
 - **The overview shows the last 7 days of data, not of the calendar.** Uploads are weekly, so "today" would show grey between uploads.
 - **The inspector report** is a print-friendly page ("Print or save as PDF"), not a generated PDF: no extra library, and it works from a phone.
