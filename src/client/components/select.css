@@ -7,6 +7,11 @@
   background-repeat: no-repeat;
   background-position: right 0.7rem center;
   background-size: 1rem 1rem;
+  cursor: pointer;
+
+  &:hover:not(:focus) {
+    border-color: #94a3b8;
+  }
 }
 
 /*
@@ -25,8 +30,10 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    /* The arrow is drawn by ::picker-icon below. */
+    /* The arrow is drawn by ::picker-icon below, inside the padding, so the room `pr-9` keeps for
+       the background arrow would leave a blank strip after it. */
     background-image: none;
+    padding-inline-end: 0.75rem;
   }
 
   .field-select::picker-icon {
