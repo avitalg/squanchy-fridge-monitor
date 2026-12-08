@@ -134,6 +134,22 @@ describe('FridgePage', () => {
     expect(screen.queryByText(/1 times/)).not.toBeInTheDocument();
   });
 
+  it('explains the error marks on the chart only when there are error readings', async () => {
+    const haifa = page(1, 'Dairy');
+    vi.mocked(api.fridge).mockResolvedValue({
+      ...haifa,
+      analysis: { ...haifa.analysis, status: 'amber', errorReadings: 3 },
+    });
+    const { unmount } = renderAt('/fridges/1');
+    expect(await screen.findByText('Error (ERR)')).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+    renderAt('/fridges/1');
+    expect(await screen.findByText('No data')).toBeInTheDocument();
+    expect(screen.queryByText('Error (ERR)')).not.toBeInTheDocument();
+  });
+
   it('tags each time above the limit in plain words and keeps the rules behind ⓘ', async () => {
     const base = page(1, 'Walk-in');
     const excursion = {
