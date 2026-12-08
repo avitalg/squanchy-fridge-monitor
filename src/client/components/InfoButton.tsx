@@ -12,7 +12,8 @@ export function InfoButton({ label, children }: { label: string; children: React
         type="button"
         popoverTarget={id}
         aria-label={label}
-        className="inline-flex size-6 items-center justify-center rounded-full text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+        // The ::after widens the tap area to about 40px without moving the text around the button.
+        className="relative inline-flex size-6 items-center justify-center rounded-full text-sm text-slate-500 after:absolute after:-inset-2 after:content-[''] hover:bg-slate-100 hover:text-slate-800"
       >
         ⓘ
       </button>

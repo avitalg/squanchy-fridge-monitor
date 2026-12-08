@@ -282,10 +282,10 @@ describe('UploadPage', () => {
 
     await user.upload(screen.getByLabelText(/Choose files/), new File(['x'], 'export (3).csv'));
     await user.selectOptions(await screen.findByLabelText('Logger'), 'TL-0512');
-    await screen.findByDisplayValue('TL-0512');
+    await screen.findByDisplayValue(/^TL-0512/);
     await user.selectOptions(screen.getByLabelText('Logger'), 'TL-0702');
 
-    expect(await screen.findByDisplayValue('TL-0702')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue(/^TL-0702/)).toBeInTheDocument();
     expect(vi.mocked(api.upload).mock.lastCall?.[0][0].loggerId).toBe('TL-0702');
   });
 });

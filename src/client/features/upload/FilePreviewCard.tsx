@@ -1,11 +1,11 @@
 import type { FilePreview, Unit } from '../../../shared/types.ts';
 import { formatDateTime, plural } from '../../../shared/format.ts';
-import { panelClass, selectClass } from '../../components/controls.ts';
+import { panelClass, selectClass, tapTargetClass } from '../../components/controls.ts';
 
 interface Props {
   preview: FilePreview;
   /** Known loggers, offered when the file does not say which one it is. */
-  loggerIds: string[];
+  loggers: { id: string; label: string }[];
   onPickLogger: (loggerId: string) => void;
   /** The logger Summer picked for this file, so she can change it. */
   pickedLoggerId?: string;
@@ -25,7 +25,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 export function FilePreviewCard({
   preview,
-  loggerIds,
+  loggers,
   onPickLogger,
   pickedLoggerId,
   onUseUnit,
@@ -73,9 +73,9 @@ export function FilePreviewCard({
                 <option value="" disabled>
                   Choose…
                 </option>
-                {loggerIds.map((id) => (
-                  <option key={id} value={id}>
-                    {id}
+                {loggers.map((logger) => (
+                  <option key={logger.id} value={logger.id}>
+                    {logger.label}
                   </option>
                 ))}
               </select>
@@ -120,7 +120,7 @@ export function FilePreviewCard({
               <button
                 type="button"
                 onClick={() => onUseUnit(loggerId, suggestedUnit)}
-                className="mt-1 rounded-lg bg-amber-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-800"
+                className={`${tapTargetClass} mt-1 rounded-lg bg-amber-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-800`}
               >
                 Use °{suggestedUnit} for {loggerId}
               </button>

@@ -22,7 +22,7 @@ const jerusalem: FilePreview = {
 
 describe('FilePreviewCard', () => {
   it('shows what was detected in the file', () => {
-    render(<FilePreviewCard preview={jerusalem} loggerIds={[]} onPickLogger={() => {}} />);
+    render(<FilePreviewCard preview={jerusalem} loggers={[]} onPickLogger={() => {}} />);
     expect(screen.getByText('TL-0512_2026-09-14.csv')).toBeInTheDocument();
     expect(screen.getByText('TL-0512')).toBeInTheDocument();
     expect(screen.getByText('Jerusalem · Dairy')).toBeInTheDocument();
@@ -42,7 +42,7 @@ describe('FilePreviewCard', () => {
           last: '2026-09-21T00:00:00',
           problems: [],
         }}
-        loggerIds={[]}
+        loggers={[]}
         onPickLogger={() => {}}
       />,
     );
@@ -55,7 +55,10 @@ describe('FilePreviewCard', () => {
     render(
       <FilePreviewCard
         preview={{ ...jerusalem, fileName: 'export (3).csv', loggerId: null, fridges: [] }}
-        loggerIds={['TL-0512', 'TL-0702']}
+        loggers={[
+          { id: 'TL-0512', label: 'TL-0512 · Haifa Dairy' },
+          { id: 'TL-0702', label: 'TL-0702 · not in a fridge' },
+        ]}
         onPickLogger={onPickLogger}
       />,
     );
@@ -69,7 +72,7 @@ describe('FilePreviewCard', () => {
     render(
       <FilePreviewCard
         preview={{ ...jerusalem, savedCount: 663 }}
-        loggerIds={[]}
+        loggers={[]}
         onPickLogger={() => {}}
         saved
       />,
@@ -87,7 +90,7 @@ describe('FilePreviewCard', () => {
           problems: ['Values look like °F, but this logger is set to °C'],
           suggestedUnit: 'F',
         }}
-        loggerIds={[]}
+        loggers={[]}
         onPickLogger={() => {}}
         onUseUnit={onUseUnit}
       />,
@@ -102,7 +105,7 @@ describe('FilePreviewCard', () => {
     render(
       <FilePreviewCard
         preview={jerusalem}
-        loggerIds={[]}
+        loggers={[]}
         onPickLogger={() => {}}
         onUseUnit={() => {}}
       />,

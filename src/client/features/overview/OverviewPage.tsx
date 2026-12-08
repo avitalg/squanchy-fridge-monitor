@@ -1,7 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import type { FridgeSummary, Status } from '../../../shared/types.ts';
-import { panelClass, selectClass, textLinkClass } from '../../components/controls.ts';
+import {
+  panelClass,
+  selectClass,
+  tapTargetClass,
+  textLinkClass,
+} from '../../components/controls.ts';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
@@ -140,7 +145,7 @@ export function OverviewPage() {
               type="button"
               aria-pressed={item === status}
               onClick={() => setFilter('status', item === status ? '' : item)}
-              className={`flex items-center gap-1 rounded-full py-0.5 pr-2 pl-0.5 text-sm transition ${
+              className={`${tapTargetClass} flex items-center gap-1 rounded-full py-0.5 pr-2 pl-0.5 text-sm transition ${
                 item === status
                   ? 'bg-white ring-2 ring-slate-900'
                   : 'bg-white/60 ring-1 ring-slate-200 hover:bg-white'

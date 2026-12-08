@@ -2,7 +2,13 @@ import { type FormEvent, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Period } from '../../shared/types.ts';
 import { formatDate } from '../../shared/format.ts';
-import { fieldClass, labelClass, primaryButtonClass, secondaryButtonClass } from './controls.ts';
+import {
+  fieldClass,
+  labelClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+  tapTargetClass,
+} from './controls.ts';
 
 /**
  * The dates on one line, with the inputs one tap away: Summer rarely changes them.
@@ -34,7 +40,7 @@ export function PeriodPicker({ period }: { period: Period | null }) {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="rounded-lg px-1.5 py-0.5 font-medium text-sky-700 hover:bg-sky-50"
+          className={`${tapTargetClass} rounded-lg px-1.5 py-0.5 font-medium text-sky-700 hover:bg-sky-50`}
         >
           {period ? 'Change dates' : 'Choose dates'}
         </button>

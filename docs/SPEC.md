@@ -35,7 +35,7 @@ From the sample table and the email:
 
 ## 3. Screens (mobile first)
 
-1. **Upload**: pick or drop several files at once. A preview for each file shows the logger, fridge, branch, unit, number of readings, date range and the problems found (error readings, duplicates, gaps, unknown logger, a logger in no fridge for some or all of the file's times, values that look like the wrong unit). Summer can pick the logger when it was not detected. Then **Save**.
+1. **Upload**: pick or drop several files at once. A preview for each file shows the logger, fridge, branch, unit, number of readings, date range and the problems found (error readings, duplicates, gaps, unknown logger, a logger in no fridge for some or all of the file's times, values that look like the wrong unit). Summer can pick the logger when it was not detected; each choice names the fridge the logger is in ("TL-0231 · Haifa Dairy"), because she knows fridges, not IDs. Until every file has a logger the Save button says "Choose a logger to save" instead of counting readings. On a phone, fields are 16px (an iPhone zooms into smaller ones) and buttons are at least 40px tall. Then **Save**.
 2. **Overview**: one tile per fridge, grouped by branch, worst first. Tile colour:
    - **Red**: an excursion longer than 30 minutes, or the fridge is still above its limit at the last reading.
    - **Amber**: warming trend, a gap, or error readings, but no sustained excursion.

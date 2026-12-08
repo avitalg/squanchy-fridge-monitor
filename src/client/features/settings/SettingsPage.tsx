@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FridgeInfo } from '../../../shared/types.ts';
-import { panelClass } from '../../components/controls.ts';
+import { panelClass, tapTargetClass } from '../../components/controls.ts';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { api, type FridgeFormValues } from '../../lib/api.ts';
 import { queries } from '../../lib/queries.ts';
@@ -61,7 +61,7 @@ function FridgeRow({ fridge, branches }: { fridge: FridgeInfo; branches: string[
       <button
         onClick={() => setIsEditing(true)}
         aria-label={`Edit ${fridge.branch} ${fridge.name}`}
-        className="shrink-0 rounded-lg px-2.5 py-1 font-medium text-sky-700 hover:bg-sky-50"
+        className={`${tapTargetClass} shrink-0 rounded-lg px-2.5 py-1 font-medium text-sky-700 hover:bg-sky-50`}
       >
         Edit
       </button>

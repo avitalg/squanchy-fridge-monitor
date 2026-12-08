@@ -3,7 +3,7 @@ import { type DragEvent, useState } from 'react';
 import { Link } from 'react-router';
 import { plural } from '../../../shared/format.ts';
 import type { Unit, UploadFileInput, UploadResult } from '../../../shared/types.ts';
-import { primaryButtonClass, textLinkClass } from '../../components/controls.ts';
+import { primaryButtonClass, tapTargetClass, textLinkClass } from '../../components/controls.ts';
 import { ErrorMessage } from '../../components/PageState.tsx';
 import { api } from '../../lib/api.ts';
 import { queries } from '../../lib/queries.ts';
@@ -83,7 +83,15 @@ export function UploadPage() {
   // Readings that clash with saved ones are not new either, but they are not "already saved".
   const allAlreadySaved = previews.every((preview) => preview.differentCount === 0);
   const fileCount = plural(previews.length, 'file');
-  const loggerIds = settings.data?.loggers.map((logger) => logger.id) ?? [];
+  // Summer knows fridges, not logger IDs, so each choice says where the logger is now.
+  const loggerOptions =
+    settings.data?.loggers.map((logger) => {
+      const fridge = settings.data?.fridges.find((candidate) => candidate.id === logger.fridgeId);
+      return {
+        id: logger.id,
+        label: `${logger.id} · ${fridge ? `${fridge.branch} ${fridge.name}` : 'not in a fridge'}`,
+      };
+    }) ?? [];
 
   return (
     <div className="space-y-4 pb-16">
@@ -172,7 +180,7 @@ export function UploadPage() {
               <button
                 type="button"
                 onClick={clear}
-                className="rounded-lg px-2 py-1 text-sm font-medium text-sky-700 hover:bg-sky-50"
+                className={`${tapTargetClass} rounded-lg px-2 py-1 text-sm font-medium text-sky-700 hover:bg-sky-50`}
               >
                 Clear
               </button>
@@ -184,7 +192,7 @@ export function UploadPage() {
               <FilePreviewCard
                 key={`${preview.fileName}-${index}`}
                 preview={preview}
-                loggerIds={loggerIds}
+                loggers={loggerOptions}
                 onPickLogger={(loggerId) => pickLogger(index, loggerId)}
                 pickedLoggerId={files[index]?.loggerId}
                 onUseUnit={(loggerId, unit) => useUnit.mutate({ loggerId, unit })}
@@ -200,7 +208,9 @@ export function UploadPage() {
                 disabled={isBusy || totalNew === 0}
                 className={`${primaryButtonClass} w-full py-3 md:w-auto`}
               >
-                Save {plural(totalNew, 'new reading')}
+                {waitingForLogger > 0 && totalNew === 0
+                  ? 'Choose a logger to save'
+                  : `Save ${plural(totalNew, 'new reading')}`}
               </button>
             </div>
           )}
