@@ -81,6 +81,16 @@ describe('App', () => {
       links.forEach((link) => expect(link).toHaveAttribute('href', `/${query}`));
     });
 
+    it('keeps the dates when "Fridges" is clicked on the overview itself', async () => {
+      renderAt(`/${query}`);
+
+      const links = [
+        await screen.findByRole('link', { name: /^Squanchy/ }),
+        ...screen.getAllByRole('link', { name: 'Fridges' }),
+      ];
+      links.forEach((link) => expect(link).toHaveAttribute('href', `/${query}`));
+    });
+
     it('goes to the plain overview from a page that has no overview dates', async () => {
       renderAt(`/upload${query}`);
 
