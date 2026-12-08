@@ -73,7 +73,6 @@ export function UploadPage() {
     .filter((preview) => preview.loggerId !== null)
     .reduce((sum, preview) => sum + preview.newReadingCount, 0);
   const totalSaved = previews.reduce((sum, preview) => sum + preview.savedCount, 0);
-  const withProblems = previews.filter((preview) => preview.problems.length > 0).length;
   // Until every file has a logger, counts of new readings mean nothing to Summer.
   const waitingForLogger = previews.filter((preview) => preview.loggerId === null).length;
   // Readings that clash with saved ones are not new either, but they are not "already saved".
@@ -150,8 +149,7 @@ export function UploadPage() {
                 </p>
               ) : (
                 <p className="text-sm text-slate-600">
-                  {fileCount} · {totalNew} new readings · {withProblems} with something to check.
-                  Nothing is saved until you press Save.
+                  {fileCount} · {totalNew} new readings. Nothing is saved until you press Save.
                   {totalNew === 0 && !isBusy && (
                     <span className="mt-1 block font-medium text-slate-800">
                       {allAlreadySaved
