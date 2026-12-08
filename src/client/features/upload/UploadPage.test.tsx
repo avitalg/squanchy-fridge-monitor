@@ -123,6 +123,30 @@ describe('UploadPage', () => {
       expect(screen.queryByText(/these readings are already saved/)).not.toBeInTheDocument();
     });
 
+    it('does not call a file waiting for its logger "already saved"', async () => {
+      const user = userEvent.setup();
+      vi.mocked(api.upload).mockResolvedValue({
+        saved: false,
+        files: [
+          {
+            ...previewOf('export (7).csv'),
+            loggerId: null,
+            fridges: [],
+            problems: ['Logger not found in the file: choose one'],
+          },
+        ],
+      });
+      renderPage();
+
+      await user.upload(screen.getByLabelText(/Choose files/), new File(['b'], 'export (7).csv'));
+
+      expect(
+        await screen.findByText('Nothing new to save: check the files marked below.'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/these readings are already saved/)).not.toBeInTheDocument();
+      expect(screen.getByText(/^1 file ·/)).toBeInTheDocument();
+    });
+
     it('starts over with Clear', async () => {
       const user = userEvent.setup();
       renderPage();
