@@ -25,8 +25,6 @@ npm run e2e          # Summer's week in a real (headless) phone browser, on its 
 npm run dev          # API on :3000, page with hot reload on :5173
 ```
 
-`npm install` also turns on two git hooks in `.githooks/`: every commit runs `npm run lint` and `npm run typecheck`, then `npm test`. A commit whose subject ends in `(red)` adds a failing test on purpose, so it skips the tests. `git commit --no-verify` skips everything. The browser tests (`npm run e2e`) are left to you: they need a build and take about 30 seconds.
-
 ### Try it with the sample week
 
 `sample-data/` is a made-up week (14–20 Sept 2026) in five file layouts, with every problem from Summer's email planted in it. One command loads it:

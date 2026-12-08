@@ -12,7 +12,7 @@ A fridge-temperature monitor for one user (Summer) on a laptop: weekly logger fi
 
 - **TDD.** Commit the failing test first (`test: … (red)`), then the fix (`feat:`/`fix: … (green)`). Other prefixes: `refactor:` (no behaviour change), `docs:`, `chore:`.
 - **Every bug gets a test that reproduces it first**, at the lowest level that shows it (domain → API → component).
-- **Done means:** `npm run lint && npm run typecheck && npm test` pass (the git hooks in `.githooks/` run them on every commit, and skip the tests for a `(red)` one; don't bypass them with `--no-verify`), SPEC/README/NOTES still match the behaviour, and UI changes were checked in a real browser (`npm run dev`), not only in tests.
+- **Done means:** `npm run lint && npm run typecheck && npm test` pass, SPEC/README/NOTES still match the behaviour, and UI changes were checked in a real browser (`npm run dev`), not only in tests.
 - **Re-read a file before editing it.** Other sessions may change files concurrently. If a dev server is already running on :3000, use it; don't kill it.
 - **Ask before** adding a dependency, changing the database schema, or changing an API response shape.
 
