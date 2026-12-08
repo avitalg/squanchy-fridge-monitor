@@ -50,7 +50,8 @@ describe('SettingsPage', () => {
     renderWithClient(<SettingsPage />);
 
     await user.click(await screen.findByRole('button', { name: 'Edit Haifa Dairy' }));
-    const limit = screen.getByLabelText('Limit °C');
+    // The edit form opens in place of the row, above the form that adds a fridge.
+    const [limit] = screen.getAllByLabelText('Limit °C');
     await user.clear(limit);
     expect(limit).toHaveValue(null);
     await user.click(screen.getByRole('button', { name: 'Save' }));

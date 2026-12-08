@@ -25,8 +25,14 @@ import {
 } from './loggers.repository.ts';
 
 function parseFridgeInput(body: Record<string, unknown>): FridgeInput {
-  const limitC = body.limitC === undefined ? DEFAULT_LIMIT_C : Number(body.limitC);
-  if (!Number.isFinite(limitC) || limitC < MIN_LIMIT_C || limitC > MAX_LIMIT_C) {
+  const limitC = body.limitC === undefined ? DEFAULT_LIMIT_C : body.limitC;
+  // Only a real number is a limit: Number(null), Number('') and Number(false) are 0.
+  if (
+    typeof limitC !== 'number' ||
+    !Number.isFinite(limitC) ||
+    limitC < MIN_LIMIT_C ||
+    limitC > MAX_LIMIT_C
+  ) {
     throw new HttpError(400, `Limit must be between ${MIN_LIMIT_C} and ${MAX_LIMIT_C}°C`);
   }
   return {
