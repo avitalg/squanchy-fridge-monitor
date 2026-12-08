@@ -10,5 +10,7 @@ export const EXCURSION_LOOKAROUND_DAYS = 2;
 export const TREND_WINDOW_HOURS = 24;
 export const TREND_MIN_HOURS = 12;
 export const TREND_MIN_C_PER_DAY = 1;
+/** A fridge in °C never reads this warm, and one in °F never reads this cold. */
+export const UNIT_SANITY_LINE = 20;
 export const OVERVIEW_DAYS = 7;
 export const MAX_PERIOD_DAYS = 366;

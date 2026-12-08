@@ -43,7 +43,8 @@ function guessDelimiter(lines: string[]): string {
   );
 }
 
-const indexOfMax = (scores: number[]): number => scores.indexOf(Math.max(...scores));
+const indexOfMax = (scores: number[]): number =>
+  scores.reduce((best, score, index) => (score > scores[best] ? index : best), 0);
 
 export function findLoggerId(...texts: string[]): string | null {
   for (const text of texts) {
