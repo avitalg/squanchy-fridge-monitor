@@ -5,6 +5,8 @@ export const MIN_LIMIT_C = -30;
 export const MAX_LIMIT_C = 30;
 export const GAP_MINUTES = 60;
 export const BRIEF_EXCURSION_MINUTES = 30;
+/** An excursion that crosses the edge of the chosen dates is followed this far outside them. */
+export const EXCURSION_LOOKAROUND_DAYS = 2;
 export const TREND_WINDOW_HOURS = 24;
 export const TREND_MIN_HOURS = 12;
 export const TREND_MIN_C_PER_DAY = 1;

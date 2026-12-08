@@ -8,14 +8,18 @@ import type {
   Report,
 } from '../../../shared/types.ts';
 import type { Db } from '../../db.ts';
-import { analyze, compareBySeverity } from '../../domain/analyze.ts';
-import { OVERVIEW_DAYS } from '../../domain/config.ts';
+import { type Span, analyze, compareBySeverity } from '../../domain/analyze.ts';
+import { EXCURSION_LOOKAROUND_DAYS, OVERVIEW_DAYS } from '../../domain/config.ts';
 import { fridgeReadings, newestReadingTs } from '../readings/readings.repository.ts';
 import { getFridge, listFridges } from '../settings/fridges.repository.ts';
 import { loggerHistory } from '../settings/loggers.repository.ts';
 
+/** A stored time moved by whole days; the `Z` keeps the clock change out of it. */
+const shiftDays = (ts: string, days: number): string =>
+  new Date(Date.parse(`${ts}Z`) + days * 86_400_000).toISOString().slice(0, 19);
+
 const addDays = (day: string, days: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  shiftDays(`${day}T00:00:00`, days).slice(0, 10);
 
 /** The last week of data: uploads are weekly, so "today" would leave everything empty. */
 export function defaultPeriod(db: Db): Period | null {
@@ -25,13 +29,6 @@ export function defaultPeriod(db: Db): Period | null {
   }
   const to = newest.slice(0, 10);
   return { from: addDays(to, -(OVERVIEW_DAYS - 1)), to };
-}
-
-interface Span {
-  from: string;
-  to: string;
-  /** No logger can have data after the newest reading, so silence only counts until then. */
-  dataEnd: string;
 }
 
 function spanOf(db: Db, period: Period | null): Span | null {
@@ -44,9 +41,20 @@ function spanOf(db: Db, period: Period | null): Span | null {
 }
 
 function analyzeFridge(db: Db, fridge: FridgeInfo, span: Span | null) {
-  const readings: Reading[] =
-    span === null ? [] : fridgeReadings(db, fridge.id, span.from, span.to);
-  return { readings, analysis: analyze(readings, fridge.limitC, span?.dataEnd) };
+  if (span === null) {
+    return { readings: [] as Reading[], analysis: analyze([], fridge.limitC) };
+  }
+  // A little past both edges, so an excursion that crosses one keeps its real start and end.
+  const around = fridgeReadings(
+    db,
+    fridge.id,
+    shiftDays(span.from, -EXCURSION_LOOKAROUND_DAYS),
+    shiftDays(span.to, EXCURSION_LOOKAROUND_DAYS),
+  );
+  return {
+    readings: around.filter((reading) => reading.ts >= span.from && reading.ts < span.to),
+    analysis: analyze(around, fridge.limitC, span),
+  };
 }
 
 function summarize(db: Db, fridge: FridgeInfo, span: Span | null): FridgeSummary {
