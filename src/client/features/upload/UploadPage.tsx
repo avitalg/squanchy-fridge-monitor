@@ -74,8 +74,12 @@ export function UploadPage() {
     .filter((preview) => preview.loggerId !== null)
     .reduce((sum, preview) => sum + preview.newReadingCount, 0);
   const totalSaved = previews.reduce((sum, preview) => sum + preview.savedCount, 0);
-  // Until every file has a logger, counts of new readings mean nothing to Summer.
-  const waitingForLogger = previews.filter((preview) => preview.loggerId === null).length;
+  // Until every file has a logger, counts of new readings mean nothing to Summer. A file with
+  // no readings has nothing to save, so it doesn't need one.
+  const waitingForLogger = previews.filter(
+    (preview) => preview.readingCount > 0 && preview.loggerId === null,
+  ).length;
+  const nothingFound = previews.every((preview) => preview.readingCount === 0);
   // Readings that clash with saved ones are not new either, but they are not "already saved".
   const allAlreadySaved = previews.every((preview) => preview.differentCount === 0);
   const fileCount = plural(previews.length, 'file');
@@ -147,6 +151,10 @@ export function UploadPage() {
                   {waitingForLogger === 1
                     ? 'Choose a logger for the file marked below.'
                     : `Choose a logger for the ${waitingForLogger} files marked below.`}
+                </p>
+              ) : nothingFound ? (
+                <p className="text-sm font-medium text-slate-800">
+                  Nothing to save: no readings were found. Are these logger files?
                 </p>
               ) : (
                 <p className="text-sm text-slate-600">

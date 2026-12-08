@@ -57,6 +57,8 @@ export function FilePreviewCard({
         <Row label="Logger">
           {(saved || pickedLoggerId === undefined) && preview.loggerId !== null ? (
             preview.loggerId
+          ) : preview.readingCount === 0 && pickedLoggerId === undefined ? (
+            '—'
           ) : (
             <>
               <label htmlFor={selectId} className="sr-only">
