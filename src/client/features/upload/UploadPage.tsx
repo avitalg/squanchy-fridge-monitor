@@ -74,11 +74,10 @@ export function UploadPage() {
     .reduce((sum, preview) => sum + preview.newReadingCount, 0);
   const totalSaved = previews.reduce((sum, preview) => sum + preview.savedCount, 0);
   const withProblems = previews.filter((preview) => preview.problems.length > 0).length;
-  // A file waiting for its logger or clashing with saved readings also has nothing to save yet,
-  // but calling it "already saved" would tell Summer there is nothing left to do.
-  const allAlreadySaved = previews.every(
-    (preview) => preview.loggerId !== null && preview.differentCount === 0,
-  );
+  // Until every file has a logger, counts of new readings mean nothing to Summer.
+  const waitingForLogger = previews.filter((preview) => preview.loggerId === null).length;
+  // Readings that clash with saved ones are not new either, but they are not "already saved".
+  const allAlreadySaved = previews.every((preview) => preview.differentCount === 0);
   const fileCount = `${previews.length} ${previews.length === 1 ? 'file' : 'files'}`;
   const loggerIds = settings.data?.loggers.map((logger) => logger.id) ?? [];
 
@@ -143,17 +142,25 @@ export function UploadPage() {
             </p>
           ) : (
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <p className="text-sm text-slate-600">
-                {fileCount} · {totalNew} new readings · {withProblems} with something to check.
-                Nothing is saved until you press Save.
-                {totalNew === 0 && !isBusy && (
-                  <span className="mt-1 block font-medium text-slate-800">
-                    {allAlreadySaved
-                      ? 'Nothing new to save: these readings are already saved.'
-                      : 'Nothing new to save: check the files marked below.'}
-                  </span>
-                )}
-              </p>
+              {waitingForLogger > 0 ? (
+                <p className="text-sm font-medium text-slate-800">
+                  {waitingForLogger === 1
+                    ? 'Choose a logger for the file marked below.'
+                    : `Choose a logger for the ${waitingForLogger} files marked below.`}
+                </p>
+              ) : (
+                <p className="text-sm text-slate-600">
+                  {fileCount} · {totalNew} new readings · {withProblems} with something to check.
+                  Nothing is saved until you press Save.
+                  {totalNew === 0 && !isBusy && (
+                    <span className="mt-1 block font-medium text-slate-800">
+                      {allAlreadySaved
+                        ? 'Nothing new to save: these readings are already saved.'
+                        : 'Nothing new to save: check the files marked below.'}
+                    </span>
+                  )}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={clear}
