@@ -144,6 +144,36 @@ describe('uploads', () => {
     );
   });
 
+  it('warns about readings from before the logger was put in a fridge: no fridge shows them', async () => {
+    const fridgeId = await api.addFridge('Holon', 'Display');
+    await api.assign('TL-0998', fridgeId, '2026-09-14T06:30');
+    const content = csv([
+      ['2026-09-14 06:00', 3.8],
+      ['2026-09-14 06:15', 3.9],
+      ['2026-09-14 06:30', 4.0],
+      ['2026-09-14 06:45', 4.1],
+    ]);
+
+    const preview = (await api.upload([{ name: 'TL-0998.csv', content }], true)).files[0];
+
+    expect(preview.problems).toEqual([
+      'No fridge shows 2 of the 4 readings: TL-0998 was in no fridge at those times',
+    ]);
+  });
+
+  it('has no such warning when the logger was in a fridge for the whole file', async () => {
+    const fridgeId = await api.addFridge('Holon', 'Display');
+    await api.assign('TL-0998', fridgeId, '2026-09-14T06:00');
+    const content = csv([
+      ['2026-09-14 06:00', 3.8],
+      ['2026-09-14 06:15', 3.9],
+    ]);
+
+    const preview = (await api.upload([{ name: 'TL-0998.csv', content }], true)).files[0];
+
+    expect(preview.problems).toEqual([]);
+  });
+
   it('reports a file with no readings', async () => {
     const preview = (await api.upload([{ name: 'TL-0512.csv', content: 'hello' }], true)).files[0];
     expect(preview.readingCount).toBe(0);

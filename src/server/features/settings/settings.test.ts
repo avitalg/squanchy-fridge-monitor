@@ -108,6 +108,42 @@ describe('assignments', () => {
     expect(page.loggerHistory.map((entry) => entry.loggerId)).toEqual(['TL-0001', 'TL-0002']);
   });
 
+  it('corrects the date a logger was put in a fridge when the new date is earlier', async () => {
+    const fridgeId = await api.addFridge('Holon', 'Freezer');
+    // The form starts at "now", so a logger put in today can't yet see last week's file.
+    await api.assign('TL-0999', fridgeId, '2026-12-08T11:58');
+
+    const response = await request(api.app)
+      .post('/api/assignments')
+      .send({ loggerId: 'TL-0999', fridgeId, start: '2026-09-21T00:00' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      loggerId: 'TL-0999',
+      fridgeId,
+      start: '2026-09-21T00:00:00',
+      end: null,
+    });
+    const page: FridgePage = (await request(api.app).get(`/api/fridges/${fridgeId}/readings`)).body;
+    expect(page.loggerHistory).toEqual([
+      { loggerId: 'TL-0999', start: '2026-09-21T00:00:00', end: null },
+    ]);
+  });
+
+  it('does not let a corrected date reach back into the fridge the logger was in before', async () => {
+    const walkIn = await api.addFridge('Tel Aviv', 'Walk-in');
+    const display = await api.addFridge('Tel Aviv', 'Display 2');
+    await api.assign('TL-0417', walkIn, '2026-09-01T00:00');
+    await api.assign('TL-0417', display, '2026-09-17T06:00');
+
+    const response = await request(api.app)
+      .post('/api/assignments')
+      .send({ loggerId: 'TL-0417', fridgeId: display, start: '2026-09-16T00:00' });
+
+    expect(response.status).toBe(409);
+    expect(response.body.detail).toBe('This move must come after Thu 17/09/2026 06:00');
+  });
+
   it('answers 422 when the fridge in the body does not exist', async () => {
     const response = await request(api.app)
       .post('/api/assignments')
