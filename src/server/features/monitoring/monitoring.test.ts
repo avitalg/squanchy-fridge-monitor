@@ -1,5 +1,5 @@
 import request from 'supertest';
-import type { Overview, Report } from '../../../shared/types.ts';
+import type { FridgePage, Overview, Report } from '../../../shared/types.ts';
 import { type TestApi, createTestApi, csv } from '../../test/api.ts';
 
 let api: TestApi;
@@ -183,6 +183,29 @@ describe('overview and report', () => {
         '2026-09-15T00:00:00',
         '2026-09-15T00:15:00',
         '2026-09-15T00:30:00',
+      ]);
+    });
+
+    // SPEC §5: readings are looked at up to 2 days outside the dates, no further.
+    it('starts one longer than the look-around at its edge, 2 days before the dates', async () => {
+      const fridgeId = await api.addFridge('Beersheba', 'Walk-in');
+      await api.assign('TL-0601', fridgeId, '2026-09-01T00:00');
+      const rows = Array.from({ length: 5 * 96 }, (_, index): [string, number] => {
+        const ts = new Date(Date.parse('2026-09-10T12:00:00Z') + index * 15 * 60_000);
+        return [
+          ts.toISOString().slice(0, 16).replace('T', ' '),
+          ts < new Date('2026-09-14T12:00:00Z') ? 6 : 4,
+        ];
+      });
+      await api.upload([{ name: 'TL-0601.csv', content: csv(rows) }]);
+
+      const page: FridgePage = (
+        await request(api.app).get(
+          `/api/fridges/${fridgeId}/readings?from=2026-09-14&to=2026-09-14`,
+        )
+      ).body;
+      expect(page.analysis.excursions).toMatchObject([
+        { start: '2026-09-12T00:00:00', end: '2026-09-14T12:00:00', brief: false },
       ]);
     });
 

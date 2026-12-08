@@ -263,3 +263,30 @@ describe('a logger moved to another fridge (TL-0417, Tel Aviv)', () => {
     ]);
   });
 });
+
+describe('renaming and deleting a fridge', () => {
+  it('refuses a rename onto a fridge that already exists', async () => {
+    const dairy = await api.addFridge('Haifa', 'Dairy');
+    await api.addFridge('Haifa', 'Pastry');
+    const response = await request(api.app)
+      .put(`/api/fridges/${dairy}`)
+      .send({ branch: 'haifa', name: 'pastry' });
+    expect(response.status).toBe(409);
+  });
+
+  it('frees the logger of a deleted fridge, and its next file says it is in no fridge', async () => {
+    const dairy = await api.addFridge('Haifa', 'Dairy');
+    await api.assign('TL-0231', dairy, '2026-09-01T00:00');
+    expect((await request(api.app).delete(`/api/fridges/${dairy}`)).status).toBe(204);
+
+    const logger: LoggerInfo = (await request(api.app).get('/api/loggers/TL-0231')).body;
+    expect(logger.fridgeId).toBeNull();
+    const preview = await api.upload(
+      [{ name: 'TL-0231.csv', content: csv([['2026-09-14 06:00', 3.5]]) }],
+      true,
+    );
+    expect(preview.files[0].problems).toContain(
+      'Logger TL-0231 is not in a fridge for these dates: put it in one',
+    );
+  });
+});

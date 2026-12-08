@@ -268,3 +268,44 @@ describe('compareBySeverity', () => {
     expect(sorted).toEqual(['red90', 'red30', 'amber0', 'grey0', 'green0']);
   });
 });
+
+describe('analyze, at the edges', () => {
+  // With a reading every 15 minutes, "30 minutes or less" means one or two readings above.
+  it('calls two readings above a door opening, and three a problem', () => {
+    const two = analyze(series('2026-09-14T06:00:00', [4, 6, 6, 4]));
+    expect(two.excursions).toMatchObject([{ durationMinutes: 30, brief: true }]);
+    expect(two.status).toBe('green');
+    const three = analyze(series('2026-09-14T06:00:00', [4, 6, 6, 6, 4]));
+    expect(three.excursions).toMatchObject([{ durationMinutes: 45, brief: false }]);
+    expect(three.status).toBe('red');
+  });
+
+  it('does not split an excursion at error readings shorter than a gap', () => {
+    const result = analyze([
+      at('06:00', 4),
+      at('06:15', 6),
+      at('06:30', null),
+      at('06:45', null),
+      at('07:00', 6),
+      at('07:15', 4),
+    ]);
+    expect(result.excursions).toMatchObject([
+      { start: '2026-09-14T06:15:00', end: '2026-09-14T07:15:00', durationMinutes: 60 },
+    ]);
+    expect(result.errorReadings).toBe(2);
+  });
+
+  it('finds no gap when the newest data in the system is older than the last reading here', () => {
+    expect(
+      analyze([at('06:00', 3.8), at('06:15', 3.9)], spanUntil('2026-09-14T06:00:00')).gaps,
+    ).toEqual([]);
+  });
+
+  // Times are local and have no zone (SPEC §2): these are the known effects, once a year each.
+  it('sees the spring clock change as a 75-minute gap', () => {
+    const result = analyze([at('01:30', 3), at('01:45', 3), at('03:00', 3)]);
+    expect(result.gaps).toEqual([
+      { start: '2026-09-14T01:45:00', end: '2026-09-14T03:00:00', minutes: 75 },
+    ]);
+  });
+});

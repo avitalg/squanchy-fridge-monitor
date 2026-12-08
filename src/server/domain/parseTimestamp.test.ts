@@ -58,3 +58,25 @@ describe('detectDateOrder', () => {
     expect(detectDateOrder(['2026-09-14 06:00', 'Time', '4.1'])).toBe('dmy');
   });
 });
+
+describe('parseTimestamp, at the edges', () => {
+  it.each([
+    ['29/02/2028 06:00', '2028-02-29T06:00:00'],
+    ['14/09/2026 12:00 AM', '2026-09-14T00:00:00'],
+    ['14/09/2026 12:00 PM', '2026-09-14T12:00:00'],
+  ])('reads %s', (input, expected) => {
+    expect(parseTimestamp(input)).toBe(expected);
+  });
+
+  it.each([['29/02/2027 06:00'], ['14/09/2026 24:00'], ['14/09/0999 06:00'], ['06:00 14/09/2026']])(
+    'rejects %s',
+    (input) => {
+      expect(parseTimestamp(input)).toBeNull();
+    },
+  );
+
+  // Pinned (SPEC §4): with no day above 12, a US file can't be told apart and is read day-first.
+  it('reads a month-first file from the 1st to the 12th as day-first', () => {
+    expect(detectDateOrder(['09/01/2026 06:00', '09/12/2026 06:00'])).toBe('dmy');
+  });
+});

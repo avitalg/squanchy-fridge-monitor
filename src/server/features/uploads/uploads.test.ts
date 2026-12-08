@@ -305,3 +305,27 @@ describe('uploads', () => {
     expect(page.readings[100]).toEqual({ ts: '2026-09-14T01:40:00', tempC: 3.5 });
   });
 });
+
+describe('uploads, at the edges', () => {
+  it('sees the same readings in another date format as already saved', async () => {
+    const fridgeId = await api.addFridge('Haifa', 'Dairy');
+    await api.assign('TL-0231', fridgeId, '2026-09-01T00:00');
+    await api.upload([{ name: 'TL-0231.csv', content: csv([['2026-09-14 06:00', 3.5]]) }]);
+
+    const again = await api.upload([
+      { name: 'TL-0231.csv', content: csv([['14/09/2026 06:00', 3.5]]) },
+    ]);
+    expect(again.files[0]).toMatchObject({ newReadingCount: 0, savedCount: 0, differentCount: 0 });
+  });
+
+  it('refuses an empty list of files and a body over 20 MB, as problem details', async () => {
+    const empty = await request(api.app).post('/api/uploads').send({ files: [] });
+    expect(empty.status).toBe(400);
+
+    const huge = await request(api.app)
+      .post('/api/uploads')
+      .send({ files: [{ name: 'x.csv', content: 'x'.repeat(21 * 1024 * 1024) }] });
+    expect(huge.status).toBe(413);
+    expect(huge.headers['content-type']).toMatch(/application\/problem\+json/);
+  });
+});

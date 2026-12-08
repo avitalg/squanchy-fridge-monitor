@@ -137,3 +137,53 @@ describe('toCelsius', () => {
     expect(toCelsius(null, 'F')).toBeNull();
   });
 });
+
+describe('parseLoggerFile, awkward files', () => {
+  it('reads a file that starts with a byte-order mark', () => {
+    const file = parseLoggerFile('TL-0512.csv', '\uFEFFTime,Temp\n2026-09-14 06:00,3.8\n');
+    expect(file.readings).toEqual([{ ts: '2026-09-14T06:00:00', value: 3.8 }]);
+  });
+
+  it('reads a quoted decimal comma in a comma-separated file', () => {
+    const file = parseLoggerFile('x.csv', 'Time,Temp\n2026-09-14 06:00,"3,8"\n');
+    expect(file.readings).toEqual([{ ts: '2026-09-14T06:00:00', value: 3.8 }]);
+  });
+
+  it('finds nothing in a header-only or empty file', () => {
+    expect(parseLoggerFile('x.csv', 'Time,Temp\n').readings).toEqual([]);
+    expect(parseLoggerFile('x.csv', '').readings).toEqual([]);
+  });
+
+  it('takes the temperature column, not an unlabelled number column beside it', () => {
+    const file = parseLoggerFile(
+      'x.csv',
+      'Time,Logger,Temp\n2026-09-14 06:00,512,3.8\n2026-09-14 06:15,512,ERR\n',
+    );
+    expect(file.readings.map((reading) => reading.value)).toEqual([3.8, null]);
+  });
+
+  // Pinned on purpose (NOTES question 2): the file name is what a branch manager sends.
+  it('takes the logger from the file name when the text names another one', () => {
+    const file = parseLoggerFile(
+      'TL-0512.csv',
+      'Serial: TL-0999\nTime,Temp\n2026-09-14 06:00,3.8\n',
+    );
+    expect(file.loggerId).toBe('TL-0512');
+  });
+
+  it('keeps the first of a repeated hour (the autumn clock change) and counts the rest', () => {
+    const file = parseLoggerFile(
+      'x.csv',
+      'Time,Temp\n2026-10-25 01:00,3\n2026-10-25 01:30,3\n2026-10-25 01:00,3.1\n2026-10-25 01:30,3.1\n',
+    );
+    expect(file.readings).toHaveLength(2);
+    expect(file.duplicates).toBe(2);
+  });
+});
+
+describe('toCelsius at the limit', () => {
+  it('turns 41.0°F into 5.0°C (fine) and 41.2°F into 5.1°C (above)', () => {
+    expect(toCelsius(41, 'F')).toBe(5);
+    expect(toCelsius(41.2, 'F')).toBe(5.1);
+  });
+});
