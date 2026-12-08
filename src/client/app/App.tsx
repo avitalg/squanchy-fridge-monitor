@@ -75,9 +75,10 @@ function NotFound() {
 
 export function App() {
   const { pathname, search } = useLocation();
-  // From a fridge page the URL still holds the overview's dates and filters. Every way back to
-  // all fridges (this link, the menu, the phone button, "← All fridges") hands them back.
-  const fridgesTo = pathname.startsWith('/fridges/') ? `/${search}` : '/';
+  // The overview and a fridge page share the dates and filters in the URL. Every way to all
+  // fridges (this link, the menu, the phone button, "← All fridges") hands them on, including
+  // from the overview itself. "Back to last 7 days" on the overview is the way to reset them.
+  const fridgesTo = pathname === '/' || pathname.startsWith('/fridges/') ? `/${search}` : '/';
   const links = LINKS.map((link) => (link.to === '/' ? { ...link, to: fridgesTo } : link));
   return (
     <div className="min-h-dvh bg-slate-100 text-slate-900 antialiased pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0 print:bg-white print:pb-0">
