@@ -18,7 +18,8 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "sample-data": "node scripts/generateSampleData.ts",
-    "load-sample": "node --disable-warning=ExperimentalWarning scripts/loadSampleData.ts"
+    "load-sample": "node --disable-warning=ExperimentalWarning scripts/loadSampleData.ts",
+    "prepare": "node scripts/installGitHooks.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.6",

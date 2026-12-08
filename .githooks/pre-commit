@@ -1,0 +1,7 @@
+#!/bin/sh
+# Lint and typecheck before every commit. The tests run in commit-msg, which can see the message
+# and so let a `test: … (red)` commit through (CLAUDE.md, TDD). Skip both with --no-verify.
+set -e
+echo 'pre-commit: npm run lint && npm run typecheck'
+npm run --silent lint
+npm run --silent typecheck
