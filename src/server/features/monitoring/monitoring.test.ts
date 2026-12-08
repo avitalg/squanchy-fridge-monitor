@@ -206,6 +206,48 @@ describe('overview and report', () => {
   });
 });
 
+describe('one set of rules for dates and branch (SPEC §3, "Filters in the URL")', () => {
+  let fridgeId: number;
+
+  beforeEach(async () => {
+    fridgeId = await api.addFridge('Tel Aviv', 'Walk-in');
+    await api.assign('TL-0417', fridgeId, '2026-09-01T00:00');
+    await api.upload([{ name: 'TL-0417.csv', content: csv([['2026-09-14 06:00', 4.1]]) }]);
+  });
+
+  it.each([
+    ['only from', '?from=2026-09-14'],
+    ['only to', '?to=2026-09-14'],
+    ['from after to', '?from=2026-09-15&to=2026-09-14'],
+    ['a day that does not exist', '?from=2026-02-30&to=2026-03-01'],
+    ['no leading zero', '?from=2026-9-14&to=2026-09-15'],
+    ['367 days', '?from=2025-09-19&to=2026-09-20'],
+    ['the same date twice', '?from=2026-09-14&from=2026-09-15&to=2026-09-20'],
+  ])('answers %s with the same 400 on the overview, a fridge and the report', async (_, query) => {
+    const answers = await Promise.all(
+      ['/api/overview', `/api/fridges/${fridgeId}/readings`, '/api/report'].map((path) =>
+        request(api.app).get(`${path}${query}`),
+      ),
+    );
+    expect(answers.map((answer) => answer.status)).toEqual([400, 400, 400]);
+    expect(new Set(answers.map((answer) => answer.body.detail)).size).toBe(1);
+  });
+
+  it('accepts 366 days on all three', async () => {
+    const query = '?from=2025-09-20&to=2026-09-20';
+    for (const path of ['/api/overview', `/api/fridges/${fridgeId}/readings`, '/api/report']) {
+      expect((await request(api.app).get(`${path}${query}`)).status).toBe(200);
+    }
+  });
+
+  it('matches the report branch in any case and spacing, like the screens', async () => {
+    for (const branch of ['tel aviv', ' Tel Aviv ', 'tel%20%20aviv']) {
+      const report: Report = (await request(api.app).get(`/api/report?branch=${branch}`)).body;
+      expect(report.fridges.map((fridge) => fridge.name)).toEqual(['Walk-in']);
+    }
+  });
+});
+
 describe('a reading dated after today (a typo in the file)', () => {
   /** Two days of readings every 15 minutes from 14/09, at 3°C. */
   const twoDays = Array.from({ length: 192 }, (_, index): [string, number] => {
