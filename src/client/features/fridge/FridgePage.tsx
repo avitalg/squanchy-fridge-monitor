@@ -149,6 +149,12 @@ export function FridgePage() {
                 <span className="mr-1 inline-block size-3 bg-slate-400/30 align-middle" />
                 No data
               </span>
+              {analysis.errorReadings > 0 && (
+                <span>
+                  <span className="mr-1 inline-block size-2 rounded-full bg-amber-700 align-middle" />
+                  Error (ERR)
+                </span>
+              )}
             </p>
             {trend !== null && <p className="mt-3 text-sm text-slate-700">{trend}.</p>}
           </>
