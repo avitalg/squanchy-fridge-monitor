@@ -12,42 +12,27 @@ interface SeedFridge {
   unit?: Unit;
 }
 
-/** Made up, apart from the four branches, fridges and loggers in Summer's email. */
+/** Everything the email names: four loggers, in four branches. TL-0417 moves, below. */
 const SEED_FRIDGES: SeedFridge[] = [
   { branch: 'Jerusalem', name: 'Dairy', loggerId: 'TL-0512' },
-  { branch: 'Jerusalem', name: 'Walk-in', loggerId: 'TL-0513' },
   { branch: 'Tel Aviv', name: 'Walk-in', loggerId: 'TL-0417' },
   { branch: 'Haifa', name: 'Dairy', loggerId: 'TL-0231', unit: 'F' },
-  { branch: 'Haifa', name: 'Pastry', loggerId: 'TL-0232' },
   { branch: 'Rishon LeZion', name: 'Cream cakes', loggerId: 'TL-0388' },
-  { branch: 'Rishon LeZion', name: 'Dairy', loggerId: 'TL-0389' },
-  { branch: 'Beersheba', name: 'Walk-in', loggerId: 'TL-0601' },
-  { branch: 'Beersheba', name: 'Dairy', loggerId: 'TL-0602' },
-  { branch: 'Netanya', name: 'Dairy', loggerId: 'TL-0611' },
-  { branch: 'Netanya', name: 'Cream cakes', loggerId: 'TL-0612' },
-  { branch: 'Ashdod', name: 'Dairy', loggerId: 'TL-0621' },
-  { branch: 'Ashdod', name: 'Walk-in', loggerId: 'TL-0622' },
-  { branch: 'Petah Tikva', name: 'Dairy', loggerId: 'TL-0631' },
-  { branch: 'Petah Tikva', name: 'Display', loggerId: 'TL-0632' },
-  { branch: 'Herzliya', name: 'Dairy', loggerId: 'TL-0641' },
-  { branch: 'Herzliya', name: 'Cream cakes', loggerId: 'TL-0642' },
-  { branch: "Ra'anana", name: 'Dairy', loggerId: 'TL-0651' },
-  { branch: 'Holon', name: 'Dairy', loggerId: 'TL-0702' },
-  { branch: 'Holon', name: 'Walk-in', loggerId: 'TL-0703' },
-  { branch: 'Eilat', name: 'Dairy', loggerId: 'TL-0711' },
 ];
 
-const SEED_START = '2026-09-01T00:00:00';
+/** The email doesn't say since when a logger is in its fridge; this is the first day of its rows. */
+const SEED_START = '2026-09-14T00:00:00';
 
 /** "We moved one of the Tel Aviv loggers into the new display fridge last week." */
 const TEL_AVIV_MOVE = {
   loggerId: 'TL-0417',
   branch: 'Tel Aviv',
   name: 'Display 2',
+  /** The time of its first Display 2 row: the latest the move can have been. */
   start: '2026-09-17T06:00:00',
 };
 
-/** Fills an empty database with Squanchy Bakery's fridges and loggers. */
+/** Fills an empty database with the fridges and loggers named in the email, and nothing else. */
 export function seedIfEmpty(db: Db): void {
   const { count } = db.prepare('SELECT COUNT(*) AS count FROM fridges').get() as { count: number };
   if (count > 0) {
@@ -68,8 +53,8 @@ export function seedIfEmpty(db: Db): void {
   });
 }
 
-/** Uploads the sample week like Summer would. Returns how many readings were new. */
-export function loadSampleWeek(db: Db): number {
+/** Uploads the rows of the email like Summer would. Returns how many readings were new. */
+export function loadSampleData(db: Db): number {
   seedIfEmpty(db);
   return processUploads(db, sampleUploads(), true).files.reduce(
     (total, file) => total + file.savedCount,

@@ -97,7 +97,7 @@ describe('FridgePage', () => {
     expect(await screen.findByRole('heading', { name: 'Dairy' })).toBeInTheDocument();
   });
 
-  // Haifa / Dairy in the sample week: one ERR cell, temperature flat over the last day.
+  // Like Haifa / Dairy: one ERR cell, temperature flat over the last day.
   it('words a flat trend and a single error reading plainly', async () => {
     const haifa = page(1, 'Dairy');
     vi.mocked(api.fridge).mockResolvedValue({
