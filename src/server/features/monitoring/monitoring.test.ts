@@ -205,3 +205,42 @@ describe('overview and report', () => {
     expect((await request(api.app).get('/api/fridges/999/readings')).status).toBe(404);
   });
 });
+
+describe('a reading dated after today (a typo in the file)', () => {
+  /** Two days of readings every 15 minutes from 14/09, at 3°C. */
+  const twoDays = Array.from({ length: 192 }, (_, index): [string, number] => {
+    const ts = new Date(Date.parse('2026-09-14T00:00:00Z') + index * 15 * 60_000);
+    return [ts.toISOString().slice(0, 16).replace('T', ' '), 3];
+  });
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-09-16T12:00:00'));
+    const haifa = await api.addFridge('Haifa', 'Dairy');
+    await api.assign('TL-0231', haifa, '2026-09-01T00:00');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is saved, but does not move the default dates past today', async () => {
+    const result = await api.upload([
+      { name: 'TL-0231.csv', content: csv([...twoDays, ['14/09/2062 06:00', 3.1]]) },
+    ]);
+    expect(result.files[0].savedCount).toBe(193);
+
+    const overview: Overview = (await request(api.app).get('/api/overview')).body;
+    expect(overview.period).toEqual({ from: '2026-09-09', to: '2026-09-15' });
+    // The silence until 2062 is not a gap: data can only end at today.
+    expect(overview.branches[0].fridges[0].analysis.status).toBe('green');
+  });
+
+  it('falls back to the newest reading when every reading is after today (a wrong clock)', async () => {
+    vi.setSystemTime(new Date('2026-09-01T12:00:00'));
+    await api.upload([{ name: 'TL-0231.csv', content: csv(twoDays) }]);
+
+    const overview: Overview = (await request(api.app).get('/api/overview')).body;
+    expect(overview.period).toEqual({ from: '2026-09-09', to: '2026-09-15' });
+  });
+});

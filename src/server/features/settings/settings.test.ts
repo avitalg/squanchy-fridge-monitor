@@ -207,6 +207,17 @@ describe('assignments', () => {
     it('is refused a minute past the 31 days', async () => {
       expect((await move('2026-10-21T23:46')).status).toBe(400);
     });
+
+    it('is measured from the newest reading up to today, not from a typo dated years ahead', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-09-25T12:00:00'));
+      try {
+        await api.upload([{ name: 'TL-0231.csv', content: csv([['14/09/2062 06:00', 38]]) }]);
+        expect((await move('2062-09-14T06:00')).status).toBe(400);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it('answers 422 when the fridge in the body does not exist', async () => {
