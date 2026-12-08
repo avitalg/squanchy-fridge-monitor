@@ -8,7 +8,19 @@ import { renderWithClient } from '../../test/render.tsx';
 import { FridgePage } from './FridgePage.tsx';
 
 vi.mock('./TempChart.tsx', () => ({ TempChart: () => <div /> }));
-vi.mock('../../lib/api.ts', () => ({ api: { fridge: vi.fn(), assignLogger: vi.fn() } }));
+vi.mock('../../lib/api.ts', () => ({
+  api: { fridge: vi.fn(), assignLogger: vi.fn(), settings: vi.fn() },
+}));
+
+beforeEach(() => {
+  vi.mocked(api.settings).mockResolvedValue({
+    fridges: [],
+    loggers: [
+      { id: 'TL-0512', unit: 'C', fridgeId: 1 },
+      { id: 'TL-0999', unit: 'C', fridgeId: null },
+    ],
+  });
+});
 
 const page = (id: number, name: string): FridgePageData => ({
   fridge: { id, branch: 'Jerusalem', name, loggerId: 'TL-0512' },
@@ -230,6 +242,52 @@ describe('FridgePage', () => {
 
     expect(api.assignLogger).toHaveBeenCalledWith('tl-0999', 1, '2026-09-21T08:00');
     expect(await screen.findByRole('button', { name: 'Change logger' })).toBeInTheDocument();
+  });
+
+  describe('a logger ID nobody has used yet (likely a typo)', () => {
+    beforeEach(() => {
+      vi.mocked(api.assignLogger).mockClear();
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const moveIn = async (typed: string) => {
+      const user = userEvent.setup();
+      vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+      vi.mocked(api.assignLogger).mockResolvedValue({
+        id: 9,
+        loggerId: 'TL-05120',
+        fridgeId: 1,
+        start: '2026-09-21T08:00:00',
+        end: null,
+      });
+      renderAt('/fridges/1');
+      await user.click(await screen.findByRole('button', { name: 'Change logger' }));
+      await user.type(screen.getByLabelText('Logger'), typed);
+      await user.click(screen.getByRole('button', { name: 'Put in this fridge' }));
+    };
+
+    it('asks before creating it, and moves nothing when Summer says no', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      await moveIn('tl 05120');
+      expect(confirm).toHaveBeenCalledWith('TL-05120 is new. Create it?');
+      expect(api.assignLogger).not.toHaveBeenCalled();
+    });
+
+    it('creates it and moves it in when she says yes', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      await moveIn('tl 05120');
+      expect(api.assignLogger).toHaveBeenCalledWith('tl 05120', 1, expect.any(String));
+    });
+
+    it('does not ask about a logger we know', async () => {
+      const confirm = vi.spyOn(window, 'confirm');
+      await moveIn('TL-0999');
+      expect(confirm).not.toHaveBeenCalled();
+      expect(api.assignLogger).toHaveBeenCalled();
+    });
   });
 
   it('says why a move was refused', async () => {
