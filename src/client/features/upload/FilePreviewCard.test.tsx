@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { FilePreview } from '../../../shared/types.ts';
+import { renderWithClient } from '../../test/render.tsx';
 import { FilePreviewCard } from './FilePreviewCard.tsx';
 
 const jerusalem: FilePreview = {
@@ -136,7 +137,7 @@ describe('FilePreviewCard', () => {
       );
 
       await user.selectOptions(screen.getByLabelText('Logger'), 'New logger…');
-      await user.type(screen.getByLabelText('New logger ID'), 'tl 900');
+      await user.type(screen.getByLabelText('New logger ID'), 'tl 0900');
       await user.click(screen.getByRole('button', { name: 'Use this logger' }));
 
       expect(onPickLogger).toHaveBeenCalledWith('TL-0900');
@@ -181,14 +182,14 @@ describe('FilePreviewCard', () => {
     const assign = { fridges: [], isNewLogger: true, onDone: () => {} };
 
     it('offers to put it in a fridge', () => {
-      render(
+      renderWithClient(
         <FilePreviewCard preview={loose} loggers={[]} onPickLogger={() => {}} assign={assign} />,
       );
       expect(screen.getByRole('button', { name: 'Put TL-0512 in this fridge' })).toBeVisible();
     });
 
     it('does not offer it for a file that is already saved', () => {
-      render(
+      renderWithClient(
         <FilePreviewCard
           preview={loose}
           loggers={[]}
@@ -201,7 +202,7 @@ describe('FilePreviewCard', () => {
     });
 
     it('does not offer it when the logger is already in a fridge', () => {
-      render(
+      renderWithClient(
         <FilePreviewCard
           preview={jerusalem}
           loggers={[]}

@@ -211,7 +211,7 @@ describe('uploads', () => {
     expect(preview.savedCount).toBe(1);
     expect(preview.fridges).toEqual([]);
     expect(preview.problems).toContain(
-      'Logger TL-0999 is not in a fridge for these dates: put it in one from the fridge page',
+      'Logger TL-0999 is not in a fridge for these dates: put it in one',
     );
   });
 

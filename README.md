@@ -33,6 +33,8 @@ Then `npm start` (or refresh the page if the app is already running). Running it
 
 To try the Upload screen yourself instead, choose all the files in `sample-data/`, pick **TL-0702** for `export (3).csv` (it doesn't say which logger it's from), and press **Save**.
 
+A new logger, branch or fridge can be made right there: choose **New logger…** if the file doesn't say which logger it is, and fill in the branch and fridge shown under a logger that is in no fridge yet (the ones we have are suggested; anything else is created).
+
 | Fridge                      | You should see                                                          |
 | --------------------------- | ----------------------------------------------------------------------- |
 | Beersheba / Walk-in         | Red: above 5°C for 4 hours overnight                                    |

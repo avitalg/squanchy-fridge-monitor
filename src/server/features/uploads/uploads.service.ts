@@ -168,9 +168,7 @@ function processFile(
     if (loggerId === null) {
       problems.push('Logger not found in the file: choose one');
     } else if (fridges.length === 0) {
-      problems.push(
-        `Logger ${loggerId} is not in a fridge for these dates: put it in one from the fridge page`,
-      );
+      problems.push(`Logger ${loggerId} is not in a fridge for these dates: put it in one`);
     } else if (hiddenCount > 0) {
       problems.push(
         `No fridge shows ${hiddenCount} of the ${readings.length} readings: ${loggerId} was in no fridge at those times`,
