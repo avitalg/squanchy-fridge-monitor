@@ -59,7 +59,7 @@ README.md NOTES.md CLAUDE.md
 
 ### Client data
 
-Overview, a fridge page, the report and settings come from the server, and can change from another device (a laptop upload, then the phone). Filters, the period and the branch live in the URL, so a refresh keeps them.
+Overview, a fridge page, the report and settings come from the server, and can change from another device (a laptop upload, then the phone). Filters, the period, the branch and (on the report) which times to list live in the URL, so a refresh keeps them.
 
 | Option                           | Good                                                                                                                        | Not so good here                                                                                                                                                                 |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
