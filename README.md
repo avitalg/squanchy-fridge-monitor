@@ -8,10 +8,11 @@ You need **Node.js 22.18 or newer** (Node 24 recommended). No accounts, no servi
 
 ```bash
 npm install
+npm run load-sample   # optional: a made-up week of data to look at
 npm start
 ```
 
-Open http://localhost:3000. On a phone on the same Wi-Fi, open `http://<your-laptop-ip>:3000` (on a Mac: `ipconfig getifaddr en0`).
+Open http://localhost:3000. The app starts empty without the sample (see [Try it with the sample week](#try-it-with-the-sample-week)). On a phone on the same Wi-Fi, open `http://<your-laptop-ip>:3000` (on a Mac: `ipconfig getifaddr en0`).
 
 The first run creates `data/fridges.db` with the 12 branches, their fridges and loggers. To start over, stop the app and delete that file.
 
