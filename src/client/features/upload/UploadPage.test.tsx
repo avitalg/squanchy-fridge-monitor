@@ -145,6 +145,50 @@ describe('UploadPage', () => {
       expect(screen.queryByText(/these readings are already saved/)).not.toBeInTheDocument();
     });
 
+    describe('a file with no readings (not a logger file)', () => {
+      const noReadings = (loggerId: string | null): FilePreview => ({
+        ...previewOf('Dim_Os.csv'),
+        loggerId,
+        fridges: [],
+        readingCount: 0,
+        newReadingCount: 0,
+        first: null,
+        last: null,
+        problems: ['No readings found in this file'],
+      });
+
+      it('says nothing was found, not that the readings are already saved', async () => {
+        const user = userEvent.setup();
+        vi.mocked(api.upload).mockResolvedValue({ saved: false, files: [noReadings('TL-0417')] });
+        renderPage();
+
+        await user.upload(screen.getByLabelText(/Choose files/), new File(['x'], 'Dim_Os.csv'));
+
+        expect(
+          await screen.findByText(
+            'Nothing to save: no readings were found. Are these logger files?',
+          ),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/already saved/)).not.toBeInTheDocument();
+      });
+
+      it('does not ask for a logger, since there is nothing to save under it', async () => {
+        const user = userEvent.setup();
+        vi.mocked(api.upload).mockResolvedValue({ saved: false, files: [noReadings(null)] });
+        renderPage();
+
+        await user.upload(screen.getByLabelText(/Choose files/), new File(['x'], 'Dim_Os.csv'));
+
+        expect(
+          await screen.findByText(
+            'Nothing to save: no readings were found. Are these logger files?',
+          ),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/Choose a logger/)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Logger')).not.toBeInTheDocument();
+      });
+    });
+
     it('asks for the logger before saying what will be saved', async () => {
       const user = userEvent.setup();
       vi.mocked(api.upload).mockResolvedValue({

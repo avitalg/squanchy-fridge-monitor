@@ -202,6 +202,13 @@ describe('uploads', () => {
     expect(saved.files.map((file) => file.savedCount)).toEqual([3, 1]);
   });
 
+  it('does not ask for a logger when the file has no readings to save under it', async () => {
+    const preview = (await api.upload([{ name: 'Dim_Os.csv', content: 'hello there' }], true))
+      .files[0];
+    expect(preview.loggerId).toBeNull();
+    expect(preview.problems).toEqual(['No readings found in this file']);
+  });
+
   it('reports a file with no readings', async () => {
     const preview = (await api.upload([{ name: 'TL-0512.csv', content: 'hello' }], true)).files[0];
     expect(preview.readingCount).toBe(0);
