@@ -11,7 +11,12 @@ import { analyze } from '../../domain/analyze.ts';
 import { DEFAULT_LIMIT_C, UNIT_SANITY_LINE } from '../../domain/config.ts';
 import { findLoggerId, parseLoggerFile, toCelsius } from '../../domain/parseLoggerFile.ts';
 import { insertReadings, storedReadings } from '../readings/readings.repository.ts';
-import { ensureLogger, fridgesOfLogger, getLogger } from '../settings/loggers.repository.ts';
+import {
+  ensureLogger,
+  fridgesOfLogger,
+  getLogger,
+  loggerTimes,
+} from '../settings/loggers.repository.ts';
 
 const MAX_GAPS_LISTED = 3;
 
@@ -52,6 +57,12 @@ function processFile(db: Db, file: UploadFileInput, save: boolean): FilePreview 
   const stored = hasRange
     ? storedReadings(db, loggerId, first, last)
     : new Map<string, number | null>();
+  // A fridge shows a logger's readings only from the times it was in that fridge.
+  const times = hasRange ? loggerTimes(db, loggerId) : [];
+  const hiddenCount = readings.filter(
+    (reading) =>
+      !times.some((t) => t.start <= reading.ts && (t.end === null || reading.ts < t.end)),
+  ).length;
   const newReadingCount = readings.filter((reading) => !stored.has(reading.ts)).length;
   // Same time, another value: most likely the wrong logger. Saved readings are never replaced.
   const differentCount = readings.filter(
@@ -105,6 +116,10 @@ function processFile(db: Db, file: UploadFileInput, save: boolean): FilePreview 
   } else if (readings.length > 0 && fridges.length === 0) {
     problems.push(
       `Logger ${loggerId} is not in a fridge for these dates: put it in one from the fridge page`,
+    );
+  } else if (hiddenCount > 0) {
+    problems.push(
+      `No fridge shows ${hiddenCount} of the ${readings.length} readings: ${loggerId} was in no fridge at those times`,
     );
   }
 

@@ -35,7 +35,7 @@ From the sample table and the email:
 
 ## 3. Screens (mobile first)
 
-1. **Upload**: pick or drop several files at once. A preview for each file shows the logger, fridge, branch, unit, number of readings, date range and the problems found (error readings, duplicates, gaps, unknown logger, values that look like the wrong unit). Summer can pick the logger when it was not detected. Then **Save**.
+1. **Upload**: pick or drop several files at once. A preview for each file shows the logger, fridge, branch, unit, number of readings, date range and the problems found (error readings, duplicates, gaps, unknown logger, a logger in no fridge for some or all of the file's times, values that look like the wrong unit). Summer can pick the logger when it was not detected. Then **Save**.
 2. **Overview**: one tile per fridge, grouped by branch, worst first. Tile colour:
    - **Red**: an excursion longer than 30 minutes, or the fridge is still above its limit at the last reading.
    - **Amber**: warming trend, a gap, or error readings, but no sustained excursion.
@@ -44,7 +44,7 @@ From the sample table and the email:
      Each tile shows the latest temperature and the main problem in words ("Above 5°C for 2 h 15 m on Mon 14/09").
 3. **Fridge page**: temperature chart with the limit line (5°C), excursions shaded red and gaps shaded grey. A list of excursions and gaps. The fridge's logger history (which logger, from when, to when). Date range picker.
 4. **Inspector report**: choose a date range (and optionally a branch). For each fridge: every time it went above its limit, with start, end, duration and peak temperature, brief ones marked as such, plus the gaps where there is no data. A clean layout for printing or saving as PDF from the browser.
-5. **Settings**: fridges only (branch, name, limit, default 5°C). A logger is moved from the Logger section of its new fridge's page ("TL-0417 is in Display 2 from 17/09/2026 06:00"; this ends its previous assignment automatically). A logger's unit is set from the upload preview, where a wrong one shows up.
+5. **Settings**: fridges only (branch, name, limit, default 5°C). A logger is moved from the Logger section of its new fridge's page ("TL-0417 is in Display 2 from 17/09/2026 06:00"; this ends its previous assignment automatically). Putting a logger in the fridge it is already in, from an **earlier** time, corrects the date it was put in (the form starts at "now", so a late upload would otherwise be stuck); it is refused only if it would reach back into a time the logger or the fridge was in another assignment. A logger's unit is set from the upload preview, where a wrong one shows up.
 
 **[Decision]** The overview period is the last 7 days up to the newest reading in the system, not up to "today". Uploads are weekly, so "today" would make everything grey between uploads.
 

@@ -16,9 +16,12 @@ import {
   assignLogger,
   getAssignment,
   getLogger,
+  getOpenAssignment,
   latestAssignmentStart,
+  latestEndBefore,
   listLoggers,
   saveLogger,
+  setAssignmentStart,
 } from './loggers.repository.ts';
 
 function parseFridgeInput(body: Record<string, unknown>): FridgeInput {
@@ -120,6 +123,21 @@ export function settingsRouter(db: Db): Router {
       const start = parseTimestamp(String(body.start ?? ''));
       if (start === null) {
         throw new HttpError(400, 'Start must be a date and time');
+      }
+      // Putting the logger in the fridge it is already in, from an earlier time, corrects the
+      // date it was put in. The form starts at "now", so this is how a late upload gets fixed.
+      const open = getOpenAssignment(db, loggerId, fridgeId);
+      if (open !== undefined && start < open.start) {
+        const endedAt = latestEndBefore(db, open);
+        if (endedAt !== null && start < endedAt) {
+          throw new HttpError(
+            409,
+            `This move must come after ${formatDateTime(endedAt, { withYear: true })}`,
+          );
+        }
+        setAssignmentStart(db, open.id, start);
+        response.json(getAssignment(db, open.id));
+        return;
       }
       // A move into the past would end or overlap assignments that already have readings.
       const latest = latestAssignmentStart(db, loggerId, fridgeId);

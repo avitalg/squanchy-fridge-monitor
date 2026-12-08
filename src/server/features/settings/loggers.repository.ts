@@ -55,6 +55,41 @@ export function assignLogger(db: Db, loggerId: string, fridgeId: number, start: 
   });
 }
 
+/** Where this logger is now, if it is in this fridge. */
+export function getOpenAssignment(
+  db: Db,
+  loggerId: string,
+  fridgeId: number,
+): Assignment | undefined {
+  return db
+    .prepare(
+      `SELECT id, logger_id AS loggerId, fridge_id AS fridgeId, start_ts AS start, end_ts AS "end"
+       FROM assignments WHERE logger_id = ? AND fridge_id = ? AND end_ts IS NULL`,
+    )
+    .get(loggerId, fridgeId) as unknown as Assignment | undefined;
+}
+
+/** When the logger or the fridge last had something end, apart from this assignment. */
+export function latestEndBefore(db: Db, assignment: Assignment): string | null {
+  const row = db
+    .prepare(
+      'SELECT MAX(end_ts) AS ts FROM assignments WHERE id != ? AND (logger_id = ? OR fridge_id = ?)',
+    )
+    .get(assignment.id, assignment.loggerId, assignment.fridgeId) as { ts: string | null };
+  return row.ts;
+}
+
+export function setAssignmentStart(db: Db, id: number, start: string): void {
+  db.prepare('UPDATE assignments SET start_ts = ? WHERE id = ?').run(start, id);
+}
+
+/** Every time span the logger was in a fridge. `end` is null while it is still there. */
+export function loggerTimes(db: Db, loggerId: string): { start: string; end: string | null }[] {
+  return db
+    .prepare('SELECT start_ts AS start, end_ts AS "end" FROM assignments WHERE logger_id = ?')
+    .all(loggerId) as unknown as { start: string; end: string | null }[];
+}
+
 export function getAssignment(db: Db, id: number): Assignment | undefined {
   return db
     .prepare(
