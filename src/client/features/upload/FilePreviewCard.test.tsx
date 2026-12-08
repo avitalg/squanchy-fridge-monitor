@@ -21,6 +21,13 @@ const jerusalem: FilePreview = {
 };
 
 describe('FilePreviewCard', () => {
+  it('titles each file with a level-2 heading, under the page title', () => {
+    render(<FilePreviewCard preview={jerusalem} loggers={[]} onPickLogger={() => {}} />);
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'TL-0512_2026-09-14.csv' }),
+    ).toBeInTheDocument();
+  });
+
   it('shows what was detected in the file', () => {
     render(<FilePreviewCard preview={jerusalem} loggers={[]} onPickLogger={() => {}} />);
     expect(screen.getByText('TL-0512_2026-09-14.csv')).toBeInTheDocument();

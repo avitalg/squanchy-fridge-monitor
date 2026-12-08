@@ -44,6 +44,8 @@ describe('UploadPage', () => {
       await screen.findByText('1 file · 1 new reading. Nothing is saved until you press Save.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save 1 new reading' })).toBeEnabled();
+    // So a screen reader says what the files turned out to be without being asked to look.
+    expect(screen.getByRole('status')).toHaveTextContent('1 file · 1 new reading');
   });
 
   it('switches a logger to °F from the preview and reads the file again', async () => {

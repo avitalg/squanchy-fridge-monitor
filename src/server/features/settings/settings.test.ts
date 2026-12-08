@@ -52,6 +52,21 @@ describe('settings', () => {
     },
   );
 
+  // A name with no spaces and hundreds of characters stretches every list it is shown in.
+  it.each([
+    ['Branch', { branch: 'x'.repeat(61), name: 'Dairy' }],
+    ['Fridge name', { branch: 'Haifa', name: 'x'.repeat(61) }],
+  ])('refuses a %s of more than 60 characters, and accepts exactly 60', async (field, body) => {
+    const tooLong = await request(api.app)
+      .post('/api/fridges')
+      .send({ ...body, limitC: 5 });
+    expect(tooLong.status).toBe(400);
+    expect(tooLong.body.detail).toBe(`${field} must be at most 60 characters`);
+
+    const longest = { ...body, branch: body.branch.slice(0, 60), name: body.name.slice(0, 60) };
+    expect((await request(api.app).post('/api/fridges').send(longest)).status).toBe(201);
+  });
+
   it('gives a fridge the default limit when none is sent', async () => {
     const response = await request(api.app)
       .post('/api/fridges')

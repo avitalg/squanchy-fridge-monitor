@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { FridgeSummary } from '../../../shared/types.ts';
-import { FridgeTile } from './FridgeTile.tsx';
+import { FridgeRow, FridgeTile } from './FridgeTile.tsx';
 
 const rishon: FridgeSummary = {
   id: 6,
@@ -53,6 +53,17 @@ describe('FridgeTile', () => {
     expect(link).toHaveAccessibleName(/problem/i);
   });
 
+  // A custom aria-label replaces the link's text: it left out the temperature, and it didn't
+  // match what is on the screen (WCAG 2.5.3).
+  it('is read as its own text, led by the status, temperature included', () => {
+    renderTile(rishon);
+    const link = screen.getByRole('link');
+    expect(link).not.toHaveAttribute('aria-label');
+    expect(link).toHaveAccessibleName(
+      /^Problem: Rishon LeZion\s*Cream cakes\s*7\.1°C\s*Above 5°C since Mon 14\/09 06:15/,
+    );
+  });
+
   it('says when no logger is in the fridge', () => {
     renderTile({
       ...rishon,
@@ -60,5 +71,25 @@ describe('FridgeTile', () => {
       analysis: { ...rishon.analysis, status: 'grey', latest: null, excursions: [] },
     });
     expect(screen.getByText('No logger in this fridge')).toBeInTheDocument();
+  });
+});
+
+describe('FridgeRow', () => {
+  it('is read as its own text, led by the status, temperature included', () => {
+    render(
+      <MemoryRouter>
+        <FridgeRow
+          fridge={{
+            ...rishon,
+            branch: 'Haifa',
+            name: 'Dairy',
+            analysis: { ...rishon.analysis, status: 'green', latest: { ts: 't', tempC: 3.5 } },
+          }}
+        />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link');
+    expect(link).not.toHaveAttribute('aria-label');
+    expect(link).toHaveAccessibleName(/^OK: Haifa\s*Dairy\s*3\.5°C/);
   });
 });

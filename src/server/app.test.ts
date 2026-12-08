@@ -1,4 +1,9 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import request from 'supertest';
+import { createApp } from './app.ts';
+import { openDb } from './db.ts';
 import { createTestApi } from './test/api.ts';
 
 const app = () => createTestApi().app;
@@ -60,5 +65,31 @@ describe('HTTP conventions for every /api route', () => {
   it('does not say which framework runs the server', async () => {
     const response = await request(app()).get('/api/overview');
     expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+});
+
+describe('browser security headers', () => {
+  const clientDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fridge-client-'));
+  fs.writeFileSync(path.join(clientDir, 'index.html'), '<!doctype html><title>x</title>');
+  const page = () => createApp(openDb(':memory:'), { clientDir });
+
+  it.each([
+    ['the page', () => request(page()).get('/')],
+    ['an API answer', () => request(app()).get('/api/overview')],
+    ['an error', () => request(app()).get('/api/nope')],
+  ])('are sent with %s', async (_label, send) => {
+    const { headers } = await send();
+
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['referrer-policy']).toBe('no-referrer');
+    expect(headers['x-frame-options']).toBe('DENY');
+    const policy = headers['content-security-policy'];
+    expect(policy).toContain("default-src 'self'");
+    expect(policy).toContain("object-src 'none'");
+    expect(policy).toContain("frame-ancestors 'none'");
+    expect(policy).toContain("base-uri 'none'");
+    // The page loads only its own files, so nothing needs to run from outside them.
+    expect(policy).not.toContain('unsafe-eval');
+    expect(policy).not.toMatch(/script-src[^;]*unsafe-inline/);
   });
 });

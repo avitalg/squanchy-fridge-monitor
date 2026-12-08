@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { api } from '../lib/api.ts';
@@ -19,8 +19,49 @@ describe('App', () => {
     );
     expect(await screen.findByRole('heading', { name: 'Upload logger files' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: 'Squanchy: all fridges' }));
+    await user.click(screen.getByRole('link', { name: /^Squanchy/ }));
 
     expect(await screen.findByRole('heading', { name: 'Fridges' })).toBeInTheDocument();
+  });
+
+  const renderAt = (path: string) =>
+    renderWithClient(
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+  it('names the logo link by its visible text', async () => {
+    vi.mocked(api.overview).mockResolvedValue({ period: null, branches: [] });
+    renderAt('/upload');
+
+    const logo = await screen.findByRole('link', { name: /^Squanchy/ });
+    expect(logo).not.toHaveAttribute('aria-label');
+  });
+
+  it('gives each page its own title, so a screen reader and the tab list say where you are', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.overview).mockResolvedValue({ period: null, branches: [] });
+    renderAt('/upload');
+
+    await waitFor(() => expect(document.title).toBe('Upload · Squanchy Bakery'));
+    await user.click(screen.getByRole('link', { name: /^Squanchy/ }));
+    await waitFor(() => expect(document.title).toBe('Fridges · Squanchy Bakery'));
+  });
+
+  it('lets a keyboard user skip the menu', async () => {
+    vi.mocked(api.overview).mockResolvedValue({ period: null, branches: [] });
+    renderAt('/upload');
+
+    const skip = await screen.findByRole('link', { name: 'Skip to content' });
+    expect(skip).toHaveAttribute('href', '#main');
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
+  });
+
+  it('has a heading and a title on a page that does not exist', async () => {
+    renderAt('/nope');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+    expect(document.title).toBe('Page not found · Squanchy Bakery');
   });
 });
