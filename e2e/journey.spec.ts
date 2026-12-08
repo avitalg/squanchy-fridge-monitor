@@ -318,6 +318,17 @@ test('E12b phone layout: no sideways scrolling, thumb-sized buttons, one heading
     await expect(page.locator('h1')).toHaveCount(1);
     await expectNoSideways(page);
   }
+  // The arrow sits at the right edge, as far in as the text is on the left: no blank strip.
+  await page.goto('/report');
+  for (const label of ['Branch', 'Times above the limit']) {
+    const padding = await page
+      .getByLabel(label)
+      .evaluate((menu) => [
+        getComputedStyle(menu).paddingLeft,
+        getComputedStyle(menu).paddingRight,
+      ]);
+    expect(padding[1], `${label} menu`).toBe(padding[0]);
+  }
   await page.goto('/');
   const box = await page.getByRole('button', { name: 'Change dates' }).boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(40);
