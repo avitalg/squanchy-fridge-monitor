@@ -7,9 +7,10 @@ import {
   tapTargetClass,
   textLinkClass,
 } from '../../components/controls.ts';
-import { ErrorMessage, Loading } from '../../components/PageState.tsx';
-import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
+import { ErrorMessage, Loading, UrlNotes } from '../../components/PageState.tsx';
+import { PeriodPicker } from '../../components/PeriodPicker.tsx';
 import { STATUS_LABEL, STATUS_STYLE } from '../../components/status.ts';
+import { periodFrom, useUrlFilters } from '../../components/urlFilters.ts';
 import { queries } from '../../lib/queries.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { FridgeRow, FridgeTile } from './FridgeTile.tsx';
@@ -61,10 +62,13 @@ function FridgeRows({
 export function OverviewPage() {
   usePageTitle('Fridges');
   const [searchParams, setSearchParams] = useSearchParams();
-  const period = usePeriodFromUrl();
   const { data, error } = useQuery({
-    ...queries.overview(period),
+    ...queries.overview(periodFrom(searchParams)),
     placeholderData: keepPreviousData,
+  });
+  const { branch: branchParam, notes } = useUrlFilters({
+    branches: data?.branches.map((group) => group.branch),
+    choices: { status: STATUSES },
   });
   const statusParam = searchParams.get('status');
   const status = isStatus(statusParam) ? statusParam : null;
@@ -79,13 +83,6 @@ export function OverviewPage() {
     setSearchParams(next);
   };
 
-  const showLastWeek = () => {
-    const next = new URLSearchParams(searchParams);
-    next.delete('from');
-    next.delete('to');
-    setSearchParams(next);
-  };
-
   if (error) {
     return <ErrorMessage message={error.message} />;
   }
@@ -93,7 +90,6 @@ export function OverviewPage() {
     return <Loading />;
   }
 
-  const branchParam = searchParams.get('branch') ?? '';
   const branch = data.branches.some((group) => group.branch === branchParam) ? branchParam : '';
   const inBranch =
     branch === ''
@@ -141,15 +137,6 @@ export function OverviewPage() {
         {data.period ? (
           <div className={`${panelClass} space-y-2 px-4 py-3`}>
             <PeriodPicker key={`${data.period.from}-${data.period.to}`} period={data.period} />
-            {period && (
-              <button
-                type="button"
-                onClick={showLastWeek}
-                className={`${tapTargetClass} -ml-2 rounded-lg px-2 text-sm font-medium text-sky-700 hover:bg-sky-50`}
-              >
-                Back to last 7 days
-              </button>
-            )}
           </div>
         ) : (
           <p className="text-sm text-slate-600">No readings yet.</p>
@@ -180,6 +167,7 @@ export function OverviewPage() {
             </button>
           ))}
         </div>
+        <UrlNotes notes={notes} />
       </header>
 
       {data.period === null && (

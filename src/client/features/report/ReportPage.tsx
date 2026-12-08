@@ -10,8 +10,9 @@ import {
 import { BRIEF_EXCURSION_MINUTES, LIMIT_C } from '../../../server/domain/config.ts';
 import { ExcursionList } from '../../components/ExcursionList.tsx';
 import { GapList } from '../../components/GapList.tsx';
-import { ErrorMessage, Loading } from '../../components/PageState.tsx';
-import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
+import { ErrorMessage, Loading, UrlNotes } from '../../components/PageState.tsx';
+import { PeriodPicker } from '../../components/PeriodPicker.tsx';
+import { useUrlFilters } from '../../components/urlFilters.ts';
 import { queries } from '../../lib/queries.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import {
@@ -55,16 +56,22 @@ function FridgeReport({ fridge, times }: { fridge: FridgeSummary; times: Times }
 export function ReportPage() {
   usePageTitle('Report');
   const [searchParams, setSearchParams] = useSearchParams();
-  const period = usePeriodFromUrl();
-  const branch = searchParams.get('branch') ?? '';
   const times = timesFrom(searchParams.get('times'));
   const settings = useQuery(queries.settings());
+  const branches = settings.data && [
+    ...new Set(settings.data.fridges.map((fridge) => fridge.branch)),
+  ];
+  const { period, branch, notes } = useUrlFilters({
+    branches,
+    choices: { times: ['over', 'door'] },
+  });
   const { data, error } = useQuery({
     ...queries.report(period, branch),
     placeholderData: keepPreviousData,
+    // A branch typed into the link is checked against the real ones before the report is made.
+    enabled: branch === '' || branches !== undefined,
   });
 
-  const branches = [...new Set(settings.data?.fridges.map((fridge) => fridge.branch))];
   const chooseBranch = (value: string) => {
     const next = new URLSearchParams(searchParams);
     if (value) {
@@ -94,9 +101,11 @@ export function ReportPage() {
       <header className="space-y-3 print:hidden">
         <div className="space-y-2">
           <h1 className="text-2xl font-bold tracking-tight">Inspector report</h1>
-          {data && (
-            <PeriodPicker key={`${data.period.from}-${data.period.to}`} period={data.period} />
-          )}
+          {/* Shown even when the report can't load: before the first upload, it's how to pick dates. */}
+          <PeriodPicker
+            key={`${data?.period.from}-${data?.period.to}`}
+            period={data?.period ?? null}
+          />
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <label className={`${labelClass} w-full sm:w-56`}>
@@ -107,7 +116,7 @@ export function ReportPage() {
               className={`${selectClass} w-full font-medium`}
             >
               <option value="">All branches</option>
-              {branches.map((name) => (
+              {(branches ?? []).map((name) => (
                 <option key={name} value={name}>
                   {name}
                 </option>
@@ -143,6 +152,7 @@ export function ReportPage() {
             Download PDF
           </button>
         </div>
+        <UrlNotes notes={notes} />
       </header>
 
       {error && <ErrorMessage message={error.message} />}

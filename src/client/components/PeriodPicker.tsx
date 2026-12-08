@@ -2,7 +2,14 @@ import { type FormEvent, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Period } from '../../shared/types.ts';
 import { formatDate } from '../../shared/format.ts';
-import { fieldClass, labelClass, primaryButtonClass, secondaryButtonClass } from './controls.ts';
+import {
+  fieldClass,
+  labelClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+  tapTargetClass,
+} from './controls.ts';
+import { periodProblem } from './urlFilters.ts';
 
 /**
  * The dates on one line, with the inputs one tap away: Summer rarely changes them.
@@ -13,14 +20,29 @@ export function PeriodPicker({ period }: { period: Period | null }) {
   const [isOpen, setIsOpen] = useState(false);
   const [from, setFrom] = useState(period?.from ?? '');
   const [to, setTo] = useState(period?.to ?? '');
+  const [problem, setProblem] = useState<string | null>(null);
+  const hasChosenDates = searchParams.has('from') || searchParams.has('to');
 
   const apply = (event: FormEvent) => {
     event.preventDefault();
+    // Checked here, so a phone that ignores min and max can't send dates the server refuses.
+    const found = periodProblem(from, to);
+    if (found !== null) {
+      setProblem(`${found[0].toUpperCase()}${found.slice(1)}.`);
+      return;
+    }
     const next = new URLSearchParams(searchParams);
     next.set('from', from);
     next.set('to', to);
     setSearchParams(next);
     setIsOpen(false);
+  };
+
+  const showLastWeek = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('from');
+    next.delete('to');
+    setSearchParams(next);
   };
 
   if (!isOpen) {
@@ -34,9 +56,20 @@ export function PeriodPicker({ period }: { period: Period | null }) {
             </span>
           </p>
         )}
-        <button type="button" onClick={() => setIsOpen(true)} className={secondaryButtonClass}>
-          {period ? 'Change dates' : 'Choose dates'}
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {hasChosenDates && (
+            <button
+              type="button"
+              onClick={showLastWeek}
+              className={`${tapTargetClass} rounded-lg px-2 text-sm font-medium text-sky-700 hover:bg-sky-50`}
+            >
+              Back to last 7 days
+            </button>
+          )}
+          <button type="button" onClick={() => setIsOpen(true)} className={secondaryButtonClass}>
+            {period ? 'Change dates' : 'Choose dates'}
+          </button>
+        </div>
       </div>
     );
   }
@@ -69,13 +102,11 @@ export function PeriodPicker({ period }: { period: Period | null }) {
       <button type="button" onClick={() => setIsOpen(false)} className={secondaryButtonClass}>
         Cancel
       </button>
+      {problem && (
+        <p role="alert" className="w-full text-sm text-red-700">
+          {problem}
+        </p>
+      )}
     </form>
   );
-}
-
-export function usePeriodFromUrl(): Period | undefined {
-  const [searchParams] = useSearchParams();
-  const from = searchParams.get('from');
-  const to = searchParams.get('to');
-  return from && to ? { from, to } : undefined;
 }

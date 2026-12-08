@@ -12,9 +12,10 @@ import { panelClass, tapTargetClass } from '../../components/controls.ts';
 import { ExcursionList, ExcursionTag } from '../../components/ExcursionList.tsx';
 import { GapList } from '../../components/GapList.tsx';
 import { InfoButton } from '../../components/InfoButton.tsx';
-import { ErrorMessage, Loading } from '../../components/PageState.tsx';
-import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
+import { ErrorMessage, Loading, UrlNotes } from '../../components/PageState.tsx';
+import { PeriodPicker } from '../../components/PeriodPicker.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
+import { useUrlFilters } from '../../components/urlFilters.ts';
 import { queries } from '../../lib/queries.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { MoveLoggerForm } from './MoveLoggerForm.tsx';
@@ -74,7 +75,8 @@ function Rules({ rules }: { rules: [term: React.ReactNode, meaning: string][] })
 
 export function FridgePage() {
   const id = Number(useParams().id);
-  const period = usePeriodFromUrl();
+  // Only the dates are used here; the overview's branch and colour ride along for the way back.
+  const { period, notes } = useUrlFilters();
   const [searchParams] = useSearchParams();
   const [isMovingLogger, setIsMovingLogger] = useState(false);
   const { data, error } = useQuery({
@@ -124,6 +126,7 @@ export function FridgePage() {
         </p>
       </header>
 
+      <UrlNotes notes={notes} />
       <PeriodPicker key={`${data.period?.from}-${data.period?.to}`} period={data.period} />
 
       <Section title="Temperature">

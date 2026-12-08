@@ -9,7 +9,7 @@ describe('periodProblem', () => {
   it('accepts both dates or neither, like the API', () => {
     expect(periodProblem(null, null)).toBeNull();
     expect(periodProblem('2026-09-14', '2026-09-20')).toBeNull();
-    expect(periodProblem('2025-09-21', '2026-09-20')).toBeNull(); // 366 days
+    expect(periodProblem('2025-09-20', '2026-09-20')).toBeNull(); // 366 days, both counted
   });
 
   it('says what is wrong, in plain words', () => {
@@ -17,7 +17,7 @@ describe('periodProblem', () => {
     expect(periodProblem('2026-09-14', '2026-09-31')).toBe('those are not real dates');
     expect(periodProblem('2026-9-14', '2026-09-20')).toBe('those are not real dates');
     expect(periodProblem('2026-09-20', '2026-09-14')).toBe('the first date is after the last');
-    expect(periodProblem('2025-09-20', '2026-09-20')).toBe('choose at most 366 days');
+    expect(periodProblem('2025-09-19', '2026-09-20')).toBe('choose at most 366 days');
   });
 });
 
