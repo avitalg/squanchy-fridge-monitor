@@ -8,7 +8,7 @@ import { STATUS_LABEL, STATUS_STYLE } from '../../components/status.ts';
 export function FridgeTile({ fridge, to }: { fridge: FridgeSummary; to?: string }) {
   const { analysis } = fridge;
   const problem =
-    fridge.loggerId === null && analysis.latest === null
+    fridge.loggerId === null && analysis.status === 'grey'
       ? 'No logger in this fridge'
       : describeProblem(analysis, LIMIT_C);
 

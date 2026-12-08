@@ -112,7 +112,8 @@ function findTrend(readings: ValidReading[]): number | null {
 }
 
 function statusOf(analysis: Omit<Analysis, 'status'>): Status {
-  if (analysis.latest === null) {
+  // Error readings mean the logger sent a file: that is not the same as no data.
+  if (analysis.latest === null && analysis.errorReadings === 0) {
     return 'grey';
   }
   if (analysis.excursions.some((excursion) => !excursion.brief)) {
@@ -148,14 +149,26 @@ export function analyze(readings: Reading[], span?: Span): Analysis {
       ? readings
       : readings.filter((reading) => reading.ts >= span.from && reading.ts < span.to);
   const valid = inSpan.filter(isValid);
-  const excursions = findExcursions(readings.filter(isValid)).filter(
+  const allValid = readings.filter(isValid);
+  // Silence that started before the span runs from the last reading before it, like an excursion.
+  let lastBefore: ValidReading | undefined;
+  for (const reading of allValid) {
+    if (span === undefined || reading.ts >= span.from) {
+      break;
+    }
+    lastBefore = reading;
+  }
+  const excursions = findExcursions(allValid).filter(
     (excursion) => span === undefined || overlaps(excursion, span),
   );
   const trendCPerDay = findTrend(valid);
   const result = {
     latest: valid.at(-1) ?? null,
     excursions,
-    gaps: valid.length === 0 ? [] : findGaps(valid, span?.dataEnd),
+    gaps:
+      valid.length === 0
+        ? []
+        : findGaps(lastBefore === undefined ? valid : [lastBefore, ...valid], span?.dataEnd),
     errorReadings: inSpan.length - valid.length,
     trendCPerDay,
     isWarming: (trendCPerDay ?? 0) >= TREND_MIN_C_PER_DAY,
