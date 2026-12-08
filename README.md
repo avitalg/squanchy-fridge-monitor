@@ -14,10 +14,13 @@ npm start
 
 Open http://localhost:3000. The app starts empty without the sample (see [Try it with the sample week](#try-it-with-the-sample-week)). On a phone on the same Wi-Fi, open `http://<your-laptop-ip>:3000` (on a Mac: `ipconfig getifaddr en0`).
 
-The first run creates `data/fridges.db` with the 12 branches, their fridges and loggers. To start over, stop the app and delete that file.
+The first run creates `data/fridges.db` with the 12 branches, their fridges and loggers. To start over, stop the app and delete the `data/` folder (SQLite keeps two small files next to the database).
+
+The app listens on port 3000 and keeps its database in `data/fridges.db`; set `PORT` or `DB_PATH` to change either, for example to run a second copy alongside.
 
 ```bash
-npm test             # all tests
+npm test             # all unit, API and component tests
+npm run e2e          # Summer's week in a real (headless) phone browser, on its own port and database
 npm run dev          # API on :3000, page with hot reload on :5173
 ```
 
