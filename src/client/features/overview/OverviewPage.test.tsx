@@ -41,6 +41,24 @@ const overview: Overview = {
 
 const names = () => screen.getAllByRole('link').map((link) => link.textContent);
 
+describe('OverviewPage links to a fridge', () => {
+  it('carry the dates and the filters, so coming back finds the overview as it was left', async () => {
+    vi.mocked(api.overview).mockResolvedValue(overview);
+    renderWithClient(
+      <MemoryRouter initialEntries={['/?from=2026-08-01&to=2026-08-07&branch=Haifa&status=red']}>
+        <OverviewPage />
+      </MemoryRouter>,
+    );
+
+    const link = await screen.findByRole('link', { name: /Dairy/ });
+
+    expect(link).toHaveAttribute(
+      'href',
+      '/fridges/1?from=2026-08-01&to=2026-08-07&branch=Haifa&status=red',
+    );
+  });
+});
+
 describe('OverviewPage filters', () => {
   beforeEach(() => {
     vi.mocked(api.overview).mockResolvedValue(overview);

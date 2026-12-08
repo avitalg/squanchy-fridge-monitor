@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import {
   describeProblem,
   describeTrend,
@@ -8,7 +8,7 @@ import {
   formatTemp,
 } from '../../../shared/format.ts';
 import { BRIEF_EXCURSION_MINUTES, GAP_MINUTES, LIMIT_C } from '../../../server/domain/config.ts';
-import { panelClass, textLinkClass } from '../../components/controls.ts';
+import { panelClass, tapTargetClass } from '../../components/controls.ts';
 import { ExcursionList, ExcursionTag } from '../../components/ExcursionList.tsx';
 import { GapList } from '../../components/GapList.tsx';
 import { InfoButton } from '../../components/InfoButton.tsx';
@@ -75,6 +75,7 @@ function Rules({ rules }: { rules: [term: React.ReactNode, meaning: string][] })
 export function FridgePage() {
   const id = Number(useParams().id);
   const period = usePeriodFromUrl();
+  const [searchParams] = useSearchParams();
   const [isMovingLogger, setIsMovingLogger] = useState(false);
   const { data, error } = useQuery({
     ...queries.fridge(id, period),
@@ -93,7 +94,11 @@ export function FridgePage() {
   const trend = describeTrend(analysis.trendCPerDay);
   return (
     <div className="space-y-4">
-      <Link to="/" className={`text-sm ${textLinkClass}`}>
+      {/* The overview's dates and filters came in the URL: hand them back. */}
+      <Link
+        to={searchParams.size === 0 ? '/' : `/?${searchParams}`}
+        className={`${tapTargetClass} -ml-1 inline-flex items-center rounded-lg px-1 text-sm font-medium text-slate-700 hover:text-slate-900 md:min-h-0`}
+      >
         ← All fridges
       </Link>
       <header className={panelClass}>

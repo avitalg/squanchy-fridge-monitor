@@ -49,6 +49,25 @@ function renderAt(path: string) {
 }
 
 describe('FridgePage', () => {
+  it('goes back to the overview with the dates and filters it was opened with', async () => {
+    vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+    renderAt('/fridges/1?from=2026-08-01&to=2026-08-07&branch=Jerusalem&status=red');
+
+    const back = await screen.findByRole('link', { name: /All fridges/ });
+
+    expect(back).toHaveAttribute(
+      'href',
+      '/?from=2026-08-01&to=2026-08-07&branch=Jerusalem&status=red',
+    );
+  });
+
+  it('goes back to the plain overview when it was opened without any', async () => {
+    vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+    renderAt('/fridges/1');
+
+    expect(await screen.findByRole('link', { name: /All fridges/ })).toHaveAttribute('href', '/');
+  });
+
   it('does not show the previous fridge while the next one loads', async () => {
     const user = userEvent.setup();
     let resolveNext: (value: FridgePageData) => void = () => {};
@@ -107,7 +126,7 @@ describe('FridgePage', () => {
 
     renderAt('/fridges/1');
 
-    expect(await screen.findByText('Steady.')).toBeInTheDocument();
+    expect(await screen.findByText('Steady over the last day.')).toBeInTheDocument();
     expect(
       screen.getByText('The logger wrote an error instead of a temperature once.'),
     ).toBeInTheDocument();

@@ -182,29 +182,12 @@ describe('analyze', () => {
     expect(result.status).toBe('amber');
   });
 
-  describe('a slow drift that one day of data cannot show', () => {
-    /** Readings every 15 minutes from 3.6°C, rising `perDay` °C a day. */
-    const drift = (hours: number, perDay: number) =>
-      series(
-        '2026-09-14T00:00:00',
-        Array.from({ length: hours * 4 + 1 }, (_, index) => 3.6 + (perDay * index) / 96),
-      );
-
-    it('calls 0.6°C a day over two days warming, though it never crosses the limit', () => {
-      const result = analyze(drift(48, 0.6));
-      expect(result.excursions).toEqual([]);
-      expect(result.isWarming).toBe(true);
-      expect(result.trendCPerDay).toBeCloseTo(0.6, 1);
-      expect(result.status).toBe('amber');
-    });
-
-    it('does not call 0.3°C a day warming: that is a normal wobble', () => {
-      expect(analyze(drift(48, 0.3))).toMatchObject({ isWarming: false, status: 'green' });
-    });
-
-    it('needs a day and a half of data for the two-day check', () => {
-      expect(analyze(drift(30, 0.6))).toMatchObject({ isWarming: false, status: 'green' });
-    });
+  // The email asks when a fridge went above 5°C; a slower drift is judged only once it does.
+  it('does not call a drift of 0.6°C a day over two days warming', () => {
+    const values = Array.from({ length: 193 }, (_, index) => 3.6 + (0.6 * index) / 96);
+    const result = analyze(series('2026-09-14T00:00:00', values));
+    expect(result.excursions).toEqual([]);
+    expect(result).toMatchObject({ isWarming: false, status: 'green' });
   });
 
   it('is not fooled into a warming trend by one spike', () => {

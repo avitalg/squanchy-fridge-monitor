@@ -6,7 +6,8 @@ import { api } from '../lib/api.ts';
 import { renderWithClient } from '../test/render.tsx';
 import { App } from './App.tsx';
 
-vi.mock('../lib/api.ts', () => ({ api: { overview: vi.fn() } }));
+vi.mock('../lib/api.ts', () => ({ api: { overview: vi.fn(), fridge: vi.fn() } }));
+vi.mock('../features/fridge/TempChart.tsx', () => ({ TempChart: () => <div /> }));
 
 describe('App', () => {
   it('goes back to all fridges from the Squanchy logo', async () => {
@@ -63,5 +64,41 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
     expect(document.title).toBe('Page not found · Squanchy Bakery');
+  });
+
+  describe('every way back to all fridges', () => {
+    const query = '?from=2026-08-01&to=2026-08-07&status=red';
+
+    it('brings the dates and filters back from a fridge page: logo, menu and phone button alike', async () => {
+      vi.mocked(api.fridge).mockReturnValue(new Promise(() => {}));
+      renderAt(`/fridges/1${query}`);
+
+      const links = [
+        await screen.findByRole('link', { name: /^Squanchy/ }),
+        ...screen.getAllByRole('link', { name: 'Fridges' }),
+      ];
+      expect(links).toHaveLength(3);
+      links.forEach((link) => expect(link).toHaveAttribute('href', `/${query}`));
+    });
+
+    it('keeps the dates when "Fridges" is clicked on the overview itself', async () => {
+      renderAt(`/${query}`);
+
+      const links = [
+        await screen.findByRole('link', { name: /^Squanchy/ }),
+        ...screen.getAllByRole('link', { name: 'Fridges' }),
+      ];
+      links.forEach((link) => expect(link).toHaveAttribute('href', `/${query}`));
+    });
+
+    it('goes to the plain overview from a page that has no overview dates', async () => {
+      renderAt(`/upload${query}`);
+
+      const links = [
+        await screen.findByRole('link', { name: /^Squanchy/ }),
+        ...screen.getAllByRole('link', { name: 'Fridges' }),
+      ];
+      links.forEach((link) => expect(link).toHaveAttribute('href', '/'));
+    });
   });
 });
