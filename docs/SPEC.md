@@ -73,6 +73,7 @@ For one fridge, a date range, and its limit (default 5°C):
 - **Excursion**: readings in a row above the limit. Start = first reading above. End = first reading back at or under the limit. Duration = end − start. Peak = highest reading.
   - If the data ends while still above → "ongoing at last reading" (red).
   - If a gap starts during an excursion → the end is "unknown (no data)" and the excursion counts as sustained. When food safety is at stake we assume the worse case.
+  - **[Decision]** An excursion that crosses the edge of the chosen dates is shown whole, with its real start and end, so a 75-minute excursion from 23:00 isn't cut at midnight into a 15-minute "door opening". Readings up to `EXCURSION_LOOKAROUND_DAYS = 2` days outside the dates are used for this only. Gaps, error readings, the trend and the latest reading count the chosen dates alone. An excursion longer than that look-around shows its start at the look-around's edge, at most 2 days before the chosen dates.
 - **Brief excursion** ("door opening"): an excursion that ended within `BRIEF_EXCURSION_MINUTES = 30`.
 - **Gap**: no valid reading (error readings don't count) for more than `GAP_MINUTES = 60`.
 - **Warming trend**: the line of best fit over the last `TREND_WINDOW_HOURS = 24` of readings (at least 12 hours of data) rises by `TREND_MIN_C_PER_DAY = 1` °C a day or more. One door-opening spike barely moves a 96-point fit, so it does not set this off.

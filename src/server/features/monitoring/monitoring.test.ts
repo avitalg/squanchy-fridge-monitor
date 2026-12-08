@@ -123,6 +123,77 @@ describe('overview and report', () => {
     });
   });
 
+  describe('an excursion that crosses the edge of the chosen dates', () => {
+    let haifa: number;
+
+    beforeEach(async () => {
+      haifa = await api.addFridge('Haifa', 'Dairy');
+      await api.assign('TL-0231', haifa, '2026-09-01T00:00');
+      // Above 5°C from 23:00 on the 14th until 00:15 on the 15th: 75 minutes, not a door opening.
+      await api.upload([
+        {
+          name: 'TL-0231.csv',
+          content: csv([
+            ['2026-09-14 22:45', 4.0],
+            ['2026-09-14 23:00', 6.0],
+            ['2026-09-14 23:15', 6.5],
+            ['2026-09-14 23:30', 6.8],
+            ['2026-09-14 23:45', 6.6],
+            ['2026-09-15 00:00', 6.2],
+            ['2026-09-15 00:15', 4.5],
+            ['2026-09-15 00:30', 4.0],
+          ]),
+        },
+      ]);
+    });
+
+    const haifaIn = (report: Report) => report.fridges.find((fridge) => fridge.id === haifa);
+
+    it('keeps its real start, so it is not mistaken for a door opening', async () => {
+      const report: Report = (
+        await request(api.app).get('/api/report?from=2026-09-15&to=2026-09-15&branch=Haifa')
+      ).body;
+      expect(haifaIn(report)?.analysis.excursions).toEqual([
+        {
+          start: '2026-09-14T23:00:00',
+          end: '2026-09-15T00:15:00',
+          endReason: 'recovered',
+          durationMinutes: 75,
+          peakC: 6.8,
+          brief: false,
+        },
+      ]);
+      expect(haifaIn(report)?.analysis.status).toBe('red');
+    });
+
+    it('keeps its real end, so it is not called still above', async () => {
+      const report: Report = (
+        await request(api.app).get('/api/report?from=2026-09-14&to=2026-09-14&branch=Haifa')
+      ).body;
+      expect(haifaIn(report)?.analysis.excursions).toMatchObject([
+        { start: '2026-09-14T23:00:00', end: '2026-09-15T00:15:00', endReason: 'recovered' },
+      ]);
+    });
+
+    it('still charts only the chosen dates', async () => {
+      const page = await request(api.app).get(
+        `/api/fridges/${haifa}/readings?from=2026-09-15&to=2026-09-15`,
+      );
+      expect(page.body.readings.map((reading: { ts: string }) => reading.ts)).toEqual([
+        '2026-09-15T00:00:00',
+        '2026-09-15T00:15:00',
+        '2026-09-15T00:30:00',
+      ]);
+    });
+
+    it('leaves out one that ended before the chosen dates', async () => {
+      const report: Report = (
+        await request(api.app).get('/api/report?from=2026-09-16&to=2026-09-16&branch=Haifa')
+      ).body;
+      expect(haifaIn(report)?.analysis.excursions).toEqual([]);
+    });
+  });
+
   it('rejects a bad date range', async () => {
     const report = await request(api.app).get('/api/report?from=yesterday&to=2026-09-14');
     const overview = await request(api.app).get('/api/overview?from=yesterday&to=2026-09-14');

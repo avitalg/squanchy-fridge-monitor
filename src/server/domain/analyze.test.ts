@@ -1,5 +1,5 @@
 import type { Analysis, Reading } from '../../shared/types.ts';
-import { analyze, compareBySeverity } from './analyze.ts';
+import { type Span, analyze, compareBySeverity } from './analyze.ts';
 
 const LIMIT = 5;
 
@@ -17,7 +17,44 @@ function series(start: string, values: number[]): Reading[] {
   }));
 }
 
+/** The week of 14/09, with data expected until `dataEnd`. */
+const spanUntil = (dataEnd: string): Span => ({
+  from: '2026-09-14T00:00:00',
+  to: '2026-09-21T00:00:00',
+  dataEnd,
+});
+
 describe('analyze', () => {
+  it('uses readings outside the span only to finish an excursion that crosses its edge', () => {
+    const span = {
+      from: '2026-09-15T00:00:00',
+      to: '2026-09-16T00:00:00',
+      dataEnd: '2026-09-16T00:00:00',
+    };
+    const result = analyze(
+      [
+        at('22:00', 7), // an excursion that ended before the span: left out
+        at('22:15', 4),
+        at('23:00', null), // an error reading before the span: not counted
+        at('23:30', 6),
+        at('23:45', 6),
+        at('00:00', 6, '2026-09-15'),
+        at('00:15', 4, '2026-09-15'),
+      ],
+      LIMIT,
+      span,
+    );
+    expect(result.excursions).toMatchObject([
+      {
+        start: '2026-09-14T23:30:00',
+        end: '2026-09-15T00:15:00',
+        durationMinutes: 45,
+        brief: false,
+      },
+    ]);
+    expect(result).toMatchObject({ errorReadings: 0, status: 'red' });
+  });
+
   it('treats a single door-opening spike as brief and the fridge as green (Tel Aviv walk-in)', () => {
     const result = analyze(
       [at('05:45', 4.0), at('06:00', 4.1), at('06:15', 9.4), at('06:30', 4.3)],
@@ -75,7 +112,11 @@ describe('analyze', () => {
   });
 
   it('counts silence at the end of the period as a gap: the logger may have died', () => {
-    const result = analyze([at('06:00', 3.8), at('06:15', 3.9)], LIMIT, '2026-09-17T05:45:00');
+    const result = analyze(
+      [at('06:00', 3.8), at('06:15', 3.9)],
+      LIMIT,
+      spanUntil('2026-09-17T05:45:00'),
+    );
     expect(result.gaps).toEqual([
       { start: '2026-09-14T06:15:00', end: '2026-09-17T05:45:00', minutes: 4290 },
     ]);
@@ -84,7 +125,7 @@ describe('analyze', () => {
 
   it('does not count the end of the period as silence when the last reading is recent', () => {
     expect(
-      analyze([at('06:00', 3.8), at('06:15', 3.9)], LIMIT, '2026-09-14T07:00:00').gaps,
+      analyze([at('06:00', 3.8), at('06:15', 3.9)], LIMIT, spanUntil('2026-09-14T07:00:00')).gaps,
     ).toEqual([]);
   });
 

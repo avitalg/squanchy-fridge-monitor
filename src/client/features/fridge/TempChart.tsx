@@ -74,27 +74,27 @@ export function TempChart({ readings, analysis, limitC }: Props) {
             labelFormatter={(ms) => formatDateTime(fromMs(Number(ms)))}
             formatter={(value) => [formatTemp(Number(value)), 'Temperature']}
           />
+          {/* Recharts drops an area that reaches past the data unless told otherwise. */}
           {analysis.gaps.map((gap) => (
             <ReferenceArea
               key={`gap-${gap.start}`}
               x1={toMs(gap.start)}
               x2={toMs(gap.end)}
+              ifOverflow="extendDomain" // a logger that went quiet: show the silence to the end
               fill="#94a3b8"
               fillOpacity={0.3}
             />
           ))}
-          {analysis.excursions.map((excursion) => {
-            const start = toMs(excursion.start);
-            return (
-              <ReferenceArea
-                key={`excursion-${excursion.start}`}
-                x1={start}
-                x2={excursionEndMs(excursion)}
-                fill={excursion.brief ? '#f59e0b' : '#dc2626'}
-                fillOpacity={0.2}
-              />
-            );
-          })}
+          {analysis.excursions.map((excursion) => (
+            <ReferenceArea
+              key={`excursion-${excursion.start}`}
+              x1={toMs(excursion.start)}
+              x2={excursionEndMs(excursion)}
+              ifOverflow="hidden" // one that started before these dates: cut at the edge
+              fill={excursion.brief ? '#f59e0b' : '#dc2626'}
+              fillOpacity={0.2}
+            />
+          ))}
           <ReferenceLine
             y={limitC}
             stroke="#dc2626"

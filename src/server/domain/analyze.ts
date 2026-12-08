@@ -12,6 +12,16 @@ interface ValidReading {
   tempC: number;
 }
 
+/** The times being looked at: from `from` up to, not including, `to`. */
+export interface Span {
+  from: string;
+  to: string;
+  /** No logger can have data after the newest reading, so silence only counts until then. */
+  dataEnd: string;
+}
+
+const isValid = (reading: Reading): reading is ValidReading => reading.tempC !== null;
+
 /** Local times are compared as if they were UTC, so no time zone can shift them. */
 const toMinutes = (ts: string): number => Date.parse(`${ts}Z`) / 60_000;
 
@@ -107,19 +117,39 @@ function statusOf(analysis: Omit<Analysis, 'status'>): Status {
   return 'green';
 }
 
+/** Whether the fridge was above its limit at some time inside the span. */
+function overlaps(excursion: Excursion, span: Span): boolean {
+  if (excursion.start >= span.to) {
+    return false;
+  }
+  if (excursion.end !== null) {
+    return excursion.end > span.from;
+  }
+  // With no end, the last reading above the limit is `durationMinutes` after the start.
+  return toMinutes(excursion.start) + excursion.durationMinutes >= toMinutes(span.from);
+}
+
 /**
- * Everything wrong with one fridge in one period. `readings` must be sorted by time.
- * `periodEnd` is where the data should reach; without it, silence after the last reading is ignored.
+ * Everything wrong with one fridge in one span. `readings` must be sorted by time.
+ * They may reach outside the span: that is how an excursion crossing its edge keeps its real
+ * start and end. Everything else counts only the readings inside the span.
+ * Without a span, every reading counts and silence after the last one is ignored.
  */
-export function analyze(readings: Reading[], limitC: number, periodEnd?: string): Analysis {
-  const valid = readings.filter((reading): reading is ValidReading => reading.tempC !== null);
-  const excursions = findExcursions(valid, limitC);
+export function analyze(readings: Reading[], limitC: number, span?: Span): Analysis {
+  const inSpan =
+    span === undefined
+      ? readings
+      : readings.filter((reading) => reading.ts >= span.from && reading.ts < span.to);
+  const valid = inSpan.filter(isValid);
+  const excursions = findExcursions(readings.filter(isValid), limitC).filter(
+    (excursion) => span === undefined || overlaps(excursion, span),
+  );
   const trendCPerDay = findTrend(valid);
   const result = {
     latest: valid.at(-1) ?? null,
     excursions,
-    gaps: valid.length === 0 ? [] : findGaps(valid, periodEnd),
-    errorReadings: readings.length - valid.length,
+    gaps: valid.length === 0 ? [] : findGaps(valid, span?.dataEnd),
+    errorReadings: inSpan.length - valid.length,
     trendCPerDay,
     isWarming: (trendCPerDay ?? 0) >= TREND_MIN_C_PER_DAY,
     minutesAboveLimit: excursions.reduce((sum, excursion) => sum + excursion.durationMinutes, 0),

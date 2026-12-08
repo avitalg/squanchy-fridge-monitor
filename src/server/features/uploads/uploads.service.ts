@@ -8,14 +8,12 @@ import type {
 import { formatDateTime, formatDuration } from '../../../shared/format.ts';
 import type { Db } from '../../db.ts';
 import { analyze } from '../../domain/analyze.ts';
-import { DEFAULT_LIMIT_C } from '../../domain/config.ts';
+import { DEFAULT_LIMIT_C, UNIT_SANITY_LINE } from '../../domain/config.ts';
 import { findLoggerId, parseLoggerFile, toCelsius } from '../../domain/parseLoggerFile.ts';
 import { insertReadings, storedReadings } from '../readings/readings.repository.ts';
 import { ensureLogger, fridgesOfLogger, getLogger } from '../settings/loggers.repository.ts';
 
 const MAX_GAPS_LISTED = 3;
-/** A fridge in °C never reads this warm, and one in °F never reads this cold. */
-const UNIT_SANITY_LINE = 20;
 
 /** A fridge near 3°C reads about 38 in °F, so the two are far apart. `null` when `unit` fits. */
 function betterUnit(typicalValue: number | null, unit: Unit): Unit | null {
