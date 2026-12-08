@@ -25,7 +25,7 @@ Researched before writing the routes (sources at the end of this file).
 - **Frontend: Bulletproof React, slimmed down.** There is no `hooks/`, `stores/` or `types/` tree until something needs one.
 
 ```
-package.json  vite.config.ts  tsconfig.json  eslint.config.js  Dockerfile  docker-compose.yml
+package.json  vite.config.ts  tsconfig.json  eslint.config.js
 src/
   shared/
     types.ts                   # API types used by both sides
