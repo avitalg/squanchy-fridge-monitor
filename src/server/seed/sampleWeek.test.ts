@@ -3,7 +3,7 @@ import type { FridgeInfo, LoggerInfo, Overview } from '../../shared/types.ts';
 import { createApp } from '../app.ts';
 import { openDb } from '../db.ts';
 import { generateSampleFiles } from './sampleFiles.ts';
-import { seedIfEmpty } from './seed.ts';
+import { loadSampleWeek, seedIfEmpty } from './seed.ts';
 
 describe('seed', () => {
   it('sets up 12 branches once, with TL-0417 moved to Display 2', async () => {
@@ -60,5 +60,23 @@ describe('the sample week, uploaded', () => {
       'Eilat / Dairy': 'grey', // no file this week
     });
     expect(overview.branches[0].fridges[0].analysis.status).toBe('red');
+  });
+});
+
+describe('loadSampleWeek', () => {
+  it('loads the sample week into an empty database, and again without adding anything', async () => {
+    const db = openDb(':memory:');
+
+    const first = loadSampleWeek(db);
+    const second = loadSampleWeek(db);
+
+    expect(first).toBeGreaterThan(10_000);
+    expect(second).toBe(0);
+    const overview: Overview = (await request(createApp(db)).get('/api/overview')).body;
+    const statuses = overview.branches.flatMap((branch) =>
+      branch.fridges.map((fridge) => `${fridge.branch}/${fridge.name}:${fridge.analysis.status}`),
+    );
+    expect(statuses).toContain('Beersheba/Walk-in:red');
+    expect(statuses).toContain('Eilat/Dairy:grey');
   });
 });
