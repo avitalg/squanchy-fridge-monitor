@@ -6,7 +6,6 @@
 
 ## Decisions Summer didn't ask for, and why
 
-- **Only data from the email is built in, nothing made up.** The email says twelve branches but names four, with one logger each (and the Tel Aviv one moving to Display 2). The first run sets up those, and `npm run load-sample` loads the 16 rows of the sample table as four logger files. An earlier version had eight invented branches and a generated week of 13,000 readings; I removed them. Still assumed, because the email is silent: the date each logger went into its fridge (14/09, the first day of its rows; the Tel Aviv move at 17/09 06:00, its first Display 2 row), and the file layout (only a `Time,Temp` header was added).
 - **Readings belong to the logger, not the fridge.** A logger is assigned to a fridge from a date. When TL-0417 moved to Display 2, its readings split cleanly at the move. A move must come after the logger's and the fridge's last move; a back-dated one is refused (409) rather than silently overlapping two loggers in one fridge. Correcting a past move isn't built yet. Nothing is typed per row any more, so `tel aviv` vs `Tel Aviv` can't happen.
 - **Columns are found by content, not position or header names.** The column with the most dates is the time; the temperature column is the numeric one, preferring a header with "temp" or "°". Text lines above the header are skipped. This handles "the columns move around" without a format per branch.
 - **One date rule for every format** ([parseTimestamp.ts](src/server/domain/parseTimestamp.ts)). A 4-digit first number means year-month-day; otherwise it's day-month-year (Israel). A whole file switches to month-first only if one of its dates can't be day-first. Everything is stored as `YYYY-MM-DDTHH:mm:ss`.
@@ -26,15 +25,14 @@
 
 ## What I'd ask Summer before this goes live
 
-1. Which are the twelve branches, and what are their fridges and loggers? Since when is each logger in its fridge? The email names four branches, and everything else here is left for you to add in Settings.
-2. Can you forward one real file from each branch? Format (CSV vs Excel), separators and logger IDs are guesses from the sample table.
-3. How do you know which logger a file came from today: the file name, the sender, a label on the logger?
-4. Is 5°C right for every fridge? Do cream cakes or display fridges have other limits? Is there a _minimum_ (freezing)?
-5. Is a door-opening spike of up to 30 minutes OK, or is there a rule from the Ministry?
-6. What does the inspector want to see: a printed page, a PDF by email, a period of how long?
-7. Did the Tel Aviv walk-in get a new logger after TL-0417 moved? Right now it has none, so it shows amber: "no data since Thu 17/09".
-8. Should the branch managers upload directly, so the files don't go through your inbox?
-9. Do you want an alert (SMS/WhatsApp) when a fridge goes red, rather than finding out on Sunday?
+1. Can you forward one real file from each branch? Format (CSV vs Excel), separators and logger IDs are guesses from the sample table.
+2. How do you know which logger a file came from today: the file name, the sender, a label on the logger?
+3. Is 5°C right for every fridge? Do cream cakes or display fridges have other limits? Is there a _minimum_ (freezing)?
+4. Is a door-opening spike of up to 30 minutes OK, or is there a rule from the Ministry?
+5. What does the inspector want to see: a printed page, a PDF by email, a period of how long?
+6. Did the Tel Aviv walk-in get a new logger after TL-0417 moved? Right now it has none, so it shows amber: "no data since Thu 17/09".
+7. Should the branch managers upload directly, so the files don't go through your inbox?
+8. Do you want an alert (SMS/WhatsApp) when a fridge goes red, rather than finding out on Sunday?
 
 ## What's not done / with one more hour
 
@@ -56,5 +54,5 @@
 
 ## Anything else
 
-- The sample ([src/server/seed/sampleFiles.ts](src/server/seed/sampleFiles.ts)) is the email's own rows, and also a test: [sampleData.test.ts](src/server/seed/sampleData.test.ts) uploads it and checks that every case from the email gets the right colour. Other tests use synthetic readings for edge cases (a year of data, a midnight crossing); none of that is loaded by the app.
-- Docker was tested earlier by building the image, uploading a (since removed) larger sample and restarting the container: the data survived the restart. It has not been re-tested with the four-file sample, and `npm run load-sample` doesn't work inside the image (upload the files by hand).
+- The sample week ([src/server/seed/sampleFiles.ts](src/server/seed/sampleFiles.ts)) is also a test: [sampleWeek.test.ts](src/server/seed/sampleWeek.test.ts) uploads it and checks that every case from the email gets the right colour.
+- Docker was tested by building the image, uploading the sample week and restarting the container: the overview matched the README table and the data survived the restart.

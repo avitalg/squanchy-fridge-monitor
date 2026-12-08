@@ -31,8 +31,6 @@ From the sample table and the email:
 
 **[Decision]** Accepted file types: `.csv` / `.txt` (comma, semicolon or tab separated). The email never says what format the logger files are in. Small loggers usually export CSV, and "columns move around" sounds like different CSV exports. Excel `.xlsx` is out of scope. If a branch turns out to send `.xlsx`, the parser already works on rows of cells, so adding it means only reading the sheet into rows. _Question for Summer: can you forward one real file from each branch?_
 
-**[Decision]** The only data built in is what the email gives: its four loggers (TL-0512 Jerusalem Dairy, TL-0417 Tel Aviv Walk-in and then Display 2, TL-0231 Haifa Dairy in °F, TL-0388 Rishon LeZion Cream cakes) and the 16 rows of its sample table, as four logger files. The email says there are twelve branches but names four, so the other eight are not invented: Summer adds them in Settings. Assumed, because the email is silent: the date each logger went into its fridge (14/09/2026, the first day of its rows; TL-0417's move at 17/09 06:00, the time of its first Display 2 row), and the file layout (the only thing added is a `Time,Temp` header). _Question for Summer: which are the twelve branches, their fridges and loggers, and since when is each logger in its fridge?_
-
 **[Decision]** Times are local Israel time as written in the file. No time zones. The daylight-saving switch may add or hide one hour, once a year.
 
 ## 3. Screens (mobile first)

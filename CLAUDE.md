@@ -44,4 +44,4 @@ A fridge-temperature monitor for one user (Summer) on a laptop: weekly logger fi
 - Temperatures are stored in °C, rounded to 0.1. `NULL` means an error reading, never 0. The unit comes from the logger's setting, never from guessing by value.
 - Readings belong to a **logger**. A fridge gets readings only through `assignments` (logger + time range). Assignments never overlap, and a new one must start after the latest existing one.
 - Uploads are idempotent: the same file twice saves nothing new.
-- Ship only data from the email: the first-run seed and the sample are its four loggers and its 16 rows, nothing made up. Test inputs may be synthetic; nothing synthetic is loaded by the app or by `npm run load-sample`. If you change `src/server/seed/sampleFiles.ts`, regenerate `sample-data/` with `npm run sample-data`, then update `sampleData.test.ts` and the README table.
+- The sample week (`src/server/seed/sampleFiles.ts`) is a test fixture: if you change it, regenerate `sample-data/` with `npm run sample-data`, then update `sampleWeek.test.ts` and the README table.

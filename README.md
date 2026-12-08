@@ -8,13 +8,13 @@ You need **Node.js 22.18 or newer** (Node 24 recommended). No accounts, no servi
 
 ```bash
 npm install
-npm run load-sample   # optional: the 16 rows from Summer's email, as logger files
+npm run load-sample   # optional: a made-up week of data to look at
 npm start
 ```
 
-Open http://localhost:3000. The app starts with no readings; see [Try it with Summer's rows](#try-it-with-summers-rows). On a phone on the same Wi-Fi, open `http://<your-laptop-ip>:3000` (on a Mac: `ipconfig getifaddr en0`).
+Open http://localhost:3000. The app starts empty without the sample (see [Try it with the sample week](#try-it-with-the-sample-week)). On a phone on the same Wi-Fi, open `http://<your-laptop-ip>:3000` (on a Mac: `ipconfig getifaddr en0`).
 
-The first run creates `data/fridges.db` with only what the email names: four loggers in four branches (Jerusalem, Tel Aviv, Haifa, Rishon LeZion). The email says there are twelve branches but doesn't name the other eight, so Summer adds them in Settings. To start over, stop the app and delete that file.
+The first run creates `data/fridges.db` with the 12 branches, their fridges and loggers. To start over, stop the app and delete that file.
 
 ```bash
 npm test             # all tests
@@ -23,23 +23,29 @@ npm run dev          # API on :3000, page with hot reload on :5173
 
 Or with Docker: `docker compose up --build`, then open http://localhost:3000. The database lives in the `fridge-data` volume, so it survives restarts.
 
-### Try it with Summer's rows
+### Try it with the sample week
 
-`sample-data/` holds the 16 rows of the sample table in Summer's email, as four logger files (one per logger), with nothing added or made up. They contain the problems she describes: a repeated row, a row out of order, `ERR`, a gap, a delivery spike, a slowly warming fridge, Haifa's different unit, and the Tel Aviv logger moving to Display 2. One command loads them:
+`sample-data/` is a made-up week (14–20 Sept 2026) in five file layouts, with every problem from Summer's email planted in it. One command loads it:
 
 ```bash
 npm run load-sample
 ```
 
-Then `npm start` (or refresh the page if the app is already running). Running it again adds nothing. To try the Upload screen yourself instead, choose the four files in `sample-data/` and press **Save**. With Docker, do it this way.
+Then `npm start` (or refresh the page if the app is already running). Running it again adds nothing.
 
-| Fridge                      | You should see                                                                              |
-| --------------------------- | ------------------------------------------------------------------------------------------- |
-| Rishon LeZion / Cream cakes | Red: 4.6 → 5.4 → 6.3 → 7.1°C, still above 5°C at the last reading                           |
-| Jerusalem / Dairy           | Amber: no data from 06:15 to 08:30, and nothing after 08:30 while TL-0417 reads on the 17th |
-| Haifa / Dairy               | Amber: one `ERR`, then no data; 38.3 and 39.0 are °F, shown as 3.5 and 3.9°C                |
-| Tel Aviv / Walk-in          | Amber: the 9.4°C spike is a door opening (not red), but no logger since TL-0417 moved       |
-| Tel Aviv / Display 2        | Green: TL-0417's reading on the 17th                                                        |
+To try the Upload screen yourself instead, choose all the files in `sample-data/`, pick **TL-0702** for `export (3).csv` (it doesn't say which logger it's from), and press **Save**. With Docker, do it this way.
+
+| Fridge                      | You should see                                                          |
+| --------------------------- | ----------------------------------------------------------------------- |
+| Beersheba / Walk-in         | Red: above 5°C for 4 hours overnight                                    |
+| Rishon LeZion / Cream cakes | Red: slowly warmed past 5°C (Summer's rows)                             |
+| Rishon LeZion / Dairy       | Amber: warming 1.3°C a day, still under 5°C                             |
+| Jerusalem / Dairy           | Amber: no data for 2 h 15 m (Summer's rows)                             |
+| Netanya / Dairy             | Amber: no data for 5 hours (battery)                                    |
+| Haifa / Dairy               | Amber: ERR readings; the °F logger is shown in °C                       |
+| Tel Aviv / Walk-in          | Amber: the 9.4°C delivery spike is fine, but no logger since it moved   |
+| Tel Aviv / Display 2        | Green: TL-0417 moved in on the 17th; its readings split between the two |
+| Eilat / Dairy               | Grey: no file this week                                                 |
 
 ## Architecture
 

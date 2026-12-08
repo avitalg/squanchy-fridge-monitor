@@ -35,7 +35,7 @@ src/
     app.ts                     # builds the Express app (no listen: tests use it directly)
     db.ts                      # opens SQLite, schema, transactions
     http.ts                    # HttpError, input checks, the one error handler
-    seed/                      # the fridges and loggers the email names, on first run
+    seed/                      # 12 branches, fridges and loggers on first run
       seed.ts  sampleFiles.ts
     domain/                    # pure functions, no I/O, tested first
       config.ts  parseTimestamp.ts  parseLoggerFile.ts  analyze.ts
@@ -52,7 +52,7 @@ src/
     components/  StatusBadge, PeriodPicker, controls, … (used by more than one screen)
     lib/         api.ts (fetch wrapper), queries.ts (query keys + loaders), queryClient.ts (cache rules)
 scripts/generateSampleData.ts
-sample-data/                   # the 16 rows of the email's sample table, as four logger files
+sample-data/                   # made-up logger files, one week, 12 branches
 docs/ SPEC.md PLAN.md
 README.md NOTES.md CLAUDE.md
 ```
