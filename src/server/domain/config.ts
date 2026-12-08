@@ -8,14 +8,6 @@ export const EXCURSION_LOOKAROUND_DAYS = 2;
 export const TREND_WINDOW_HOURS = 24;
 export const TREND_MIN_HOURS = 12;
 export const TREND_MIN_C_PER_DAY = 1;
-/**
- * A fridge that is dying slowly rises less than a degree a day, so one day of data misses it.
- * Two days smooth out the daily wobble (healthy fridges stay within 0.1°C a day), which is why
- * the bar can be lower.
- */
-export const SLOW_TREND_WINDOW_HOURS = 48;
-export const SLOW_TREND_MIN_HOURS = 36;
-export const SLOW_TREND_MIN_C_PER_DAY = 0.5;
 /** A fridge in °C never reads this warm, and one in °F never reads this cold. */
 export const UNIT_SANITY_LINE = 20;
 /**
