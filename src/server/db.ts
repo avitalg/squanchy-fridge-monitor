@@ -1,6 +1,10 @@
+import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 export type Db = DatabaseSync;
+
+/** Where the app keeps its data unless `DB_PATH` says otherwise. */
+export const DEFAULT_DB_PATH = path.join(import.meta.dirname, '..', '..', 'data', 'fridges.db');
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS fridges (

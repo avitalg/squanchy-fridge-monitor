@@ -2,7 +2,7 @@ import request from 'supertest';
 import type { FridgeInfo, LoggerInfo, Overview } from '../../shared/types.ts';
 import { createApp } from '../app.ts';
 import { openDb } from '../db.ts';
-import { generateSampleFiles } from './sampleFiles.ts';
+import { sampleUploads } from './sampleFiles.ts';
 import { loadSampleWeek, seedIfEmpty } from './seed.ts';
 
 describe('seed', () => {
@@ -30,9 +30,7 @@ describe('the sample week, uploaded', () => {
     const db = openDb(':memory:');
     seedIfEmpty(db);
     const app = createApp(db);
-    const files = generateSampleFiles().map((file) =>
-      file.name === 'export (3).csv' ? { ...file, loggerId: 'TL-0702' } : file,
-    );
+    const files = sampleUploads();
 
     const upload = await request(app).post('/api/uploads').send({ files });
     expect(upload.status).toBe(200);

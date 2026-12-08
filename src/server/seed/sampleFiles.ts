@@ -231,6 +231,13 @@ function healthyLogger([loggerId, layout]: [string, Layout]): SampleLogger {
 }
 
 /** Eilat sends no file this week, so its fridge stays grey. */
+/** The files as Summer uploads them: `export (3).csv` doesn't say which logger it is, so she picks one. */
+export function sampleUploads(): UploadFileInput[] {
+  return generateSampleFiles().map((file) =>
+    file.name === 'export (3).csv' ? { ...file, loggerId: 'TL-0702' } : file,
+  );
+}
+
 export function generateSampleFiles(): UploadFileInput[] {
   const loggers = [
     jerusalemDairy(),

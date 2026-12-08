@@ -1,7 +1,9 @@
 import type { Unit } from '../../shared/types.ts';
 import { type Db, inTransaction } from '../db.ts';
 import { insertFridge } from '../features/settings/fridges.repository.ts';
+import { processUploads } from '../features/uploads/uploads.service.ts';
 import { assignLogger, saveLogger } from '../features/settings/loggers.repository.ts';
+import { sampleUploads } from './sampleFiles.ts';
 
 interface SeedFridge {
   branch: string;
@@ -64,4 +66,13 @@ export function seedIfEmpty(db: Db): void {
     });
     assignLogger(db, TEL_AVIV_MOVE.loggerId, displayId, TEL_AVIV_MOVE.start);
   });
+}
+
+/** Uploads the sample week like Summer would. Returns how many readings were new. */
+export function loadSampleWeek(db: Db): number {
+  seedIfEmpty(db);
+  return processUploads(db, sampleUploads(), true).files.reduce(
+    (total, file) => total + file.savedCount,
+    0,
+  );
 }

@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createApp } from './app.ts';
-import { openDb } from './db.ts';
+import { DEFAULT_DB_PATH, openDb } from './db.ts';
 import { seedIfEmpty } from './seed/seed.ts';
 
 const ROOT = path.join(import.meta.dirname, '..', '..');
 const PORT = Number(process.env.PORT ?? 3000);
-const DB_PATH = process.env.DB_PATH ?? path.join(ROOT, 'data', 'fridges.db');
+const DB_PATH = process.env.DB_PATH ?? DEFAULT_DB_PATH;
 const CLIENT_DIR = path.join(ROOT, 'dist');
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
