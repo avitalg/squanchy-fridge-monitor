@@ -7,7 +7,7 @@
 export const tapTargetClass = 'min-h-10 md:min-h-0';
 
 export const fieldClass =
-  'rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 md:text-sm';
+  'rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm outline-none transition placeholder:text-slate-500 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 md:text-sm';
 
 export const selectClass = `${fieldClass} field-select pr-9`;
 

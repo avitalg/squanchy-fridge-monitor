@@ -19,10 +19,13 @@ function sendProblem(response: Response, status: number, detail: string): void {
     .json({ type: 'about:blank', title: STATUS_CODES[status] ?? 'Error', status, detail });
 }
 
-export function requireText(value: unknown, field: string): string {
+export function requireText(value: unknown, field: string, maxLength?: number): string {
   const text = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
   if (text === '') {
     throw new HttpError(400, `${field} is required`);
+  }
+  if (maxLength !== undefined && text.length > maxLength) {
+    throw new HttpError(400, `${field} must be at most ${maxLength} characters`);
   }
   return text;
 }

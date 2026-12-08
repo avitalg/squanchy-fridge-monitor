@@ -5,6 +5,7 @@ import { OverviewPage } from '../features/overview/OverviewPage.tsx';
 import { ReportPage } from '../features/report/ReportPage.tsx';
 import { SettingsPage } from '../features/settings/SettingsPage.tsx';
 import { UploadPage } from '../features/upload/UploadPage.tsx';
+import { usePageTitle } from '../lib/usePageTitle.ts';
 
 // The chart library is the biggest part of the bundle: load it only on the fridge page.
 const FridgePage = lazy(() =>
@@ -63,24 +64,38 @@ function NavIcon({ name }: { name: (typeof LINKS)[number]['icon'] }) {
 }
 
 function NotFound() {
-  return <p className="py-16 text-center text-sm text-slate-500">This page does not exist.</p>;
+  usePageTitle('Page not found');
+  return (
+    <div className="py-16 text-center">
+      <h1 className="text-xl font-semibold tracking-tight">Page not found</h1>
+      <p className="mt-2 text-sm text-slate-600">This page does not exist.</p>
+    </div>
+  );
 }
 
 export function App() {
   return (
     <div className="min-h-dvh bg-slate-100 text-slate-900 antialiased pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0 print:bg-white print:pb-0">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-30 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg"
+      >
+        Skip to content
+      </a>
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur print:hidden">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
           <Link
             to="/"
-            aria-label="Squanchy: all fridges"
             className="-mx-1.5 flex items-center gap-2 rounded-lg px-1.5 py-1 font-semibold tracking-tight hover:bg-slate-100"
           >
-            <span className="grid size-7 place-items-center rounded-lg bg-slate-900 text-xs font-bold text-white">
+            <span
+              aria-hidden
+              className="grid size-7 place-items-center rounded-lg bg-slate-900 text-xs font-bold text-white"
+            >
               S
             </span>
             Squanchy
-            <span className="hidden font-normal text-slate-500 sm:inline">Fridges</span>
+            <span className="hidden font-normal text-slate-600 sm:inline">Fridges</span>
           </Link>
           <nav className="hidden gap-1 md:flex">
             {LINKS.map((link) => (
@@ -101,7 +116,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-5 md:py-8">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-5 outline-none md:py-8">
         <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/" element={<OverviewPage />} />
@@ -122,7 +137,7 @@ export function App() {
             end
             className={({ isActive }) =>
               `flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${
-                isActive ? 'text-slate-900' : 'text-slate-500'
+                isActive ? 'text-slate-900' : 'text-slate-600'
               }`
             }
           >

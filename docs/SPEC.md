@@ -48,6 +48,8 @@ From the sample table and the email:
 
 **[Decision]** The overview can be filtered by dates, branch and colour (the Problem / Check / OK chips). Summer has 12 branches, and most weeks nearly all fridges are green, so she needs to reach the one that isn't, or one branch, in a tap. The dates let the inspector's older questions use the same screen. Filters are kept in the URL (shareable, survive refresh and the back button) and only hide tiles: statuses are always computed from all the data, so a filter can't hide a problem from the colours or the counts.
 
+**[Decision]** Accessibility and browser safety. Every page has its own title ("Upload · Squanchy Bakery"), one `h1`, a "Skip to content" link, and a link that is read as its text with the status first ("Problem: Rishon LeZion Cream cakes 7.1°C …"), because colour alone says nothing to a screen reader. Results and errors are announced (`role="status"` / `role="alert"`). Text is at least 4.5:1 against its background, motion stops when the system asks for less, and the page still reads at 200% text size. The server sends a Content-Security-Policy (own files only, no inline scripts), `nosniff`, `no-referrer` and `DENY` framing. A branch or fridge name is at most 60 characters.
+
 **[Decision]** The overview period is the last 7 days up to the newest reading in the system, not up to "today". Uploads are weekly, so "today" would make everything grey between uploads.
 
 ## 4. Date parsing: one function for every format

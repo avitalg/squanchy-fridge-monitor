@@ -16,3 +16,6 @@ export const OVERVIEW_DAYS = 7;
 export const MAX_PERIOD_DAYS = 366;
 /** A logger move this far past the newest reading is a typo in the date, not a plan. */
 export const MAX_MOVE_DAYS_AFTER_NEWEST_READING = 31;
+
+/** A branch or fridge name is a label on a tile, not a paragraph. */
+export const MAX_NAME_LENGTH = 60;

@@ -14,6 +14,7 @@ import { GapList } from '../../components/GapList.tsx';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
 import { queries } from '../../lib/queries.ts';
+import { usePageTitle } from '../../lib/usePageTitle.ts';
 
 function FridgeReport({ fridge }: { fridge: FridgeSummary }) {
   const { analysis } = fridge;
@@ -31,7 +32,7 @@ function FridgeReport({ fridge }: { fridge: FridgeSummary }) {
     <article className="break-inside-avoid border-t border-slate-200 py-3">
       <h3 className="font-semibold">
         {fridge.name}{' '}
-        <span className="text-sm font-normal text-slate-500">
+        <span className="text-sm font-normal text-slate-600">
           · logger {fridge.loggerId ?? '—'} · limit {fridge.limitC}°C
         </span>
       </h3>
@@ -60,6 +61,7 @@ function FridgeReport({ fridge }: { fridge: FridgeSummary }) {
 
 /** For the Ministry of Health inspector: when did each fridge go above its limit, and for how long. */
 export function ReportPage() {
+  usePageTitle('Report');
   const [searchParams, setSearchParams] = useSearchParams();
   const period = usePeriodFromUrl();
   const branch = searchParams.get('branch') ?? '';
@@ -135,7 +137,7 @@ export function ReportPage() {
           </header>
           {[...byBranch].map(([branchName, fridges]) => (
             <section key={branchName} className="mt-4">
-              <h2 className="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
+              <h2 className="text-xs font-semibold tracking-[0.14em] text-slate-600 uppercase">
                 {branchName}
               </h2>
               {fridges.map((fridge) => (

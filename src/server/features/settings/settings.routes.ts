@@ -5,6 +5,7 @@ import {
   DEFAULT_LIMIT_C,
   MAX_LIMIT_C,
   MAX_MOVE_DAYS_AFTER_NEWEST_READING,
+  MAX_NAME_LENGTH,
   MIN_LIMIT_C,
 } from '../../domain/config.ts';
 import { parseTimestamp } from '../../domain/parseTimestamp.ts';
@@ -42,8 +43,8 @@ function parseFridgeInput(body: Record<string, unknown>): FridgeInput {
     throw new HttpError(400, `Limit must be between ${MIN_LIMIT_C} and ${MAX_LIMIT_C}°C`);
   }
   return {
-    branch: requireText(body.branch, 'Branch'),
-    name: requireText(body.name, 'Fridge name'),
+    branch: requireText(body.branch, 'Branch', MAX_NAME_LENGTH),
+    name: requireText(body.name, 'Fridge name', MAX_NAME_LENGTH),
     limitC,
   };
 }

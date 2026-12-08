@@ -99,7 +99,11 @@ export function FridgeForm({
           Delete this fridge
         </button>
       )}
-      {error && <p className="text-sm text-red-700 sm:col-span-4">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-700 sm:col-span-4">
+          {error}
+        </p>
+      )}
     </form>
   );
 }

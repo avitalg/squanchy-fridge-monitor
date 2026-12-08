@@ -17,7 +17,7 @@ interface Props {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-x-3 py-1.5">
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="text-slate-600">{label}</dt>
       <dd className="min-w-0 font-medium wrap-break-word">{children}</dd>
     </div>
   );
@@ -50,9 +50,9 @@ export function FilePreviewCard({
   const selectId = `logger-${preview.fileName}`;
   return (
     <article className={`${panelClass} text-sm`}>
-      <h3 className="truncate font-semibold" title={preview.fileName}>
+      <h2 className="truncate font-semibold" title={preview.fileName}>
         {preview.fileName}
-      </h3>
+      </h2>
       <dl className="mt-2 divide-y divide-slate-100">
         <Row label="Logger">
           {(saved || pickedLoggerId === undefined) && preview.loggerId !== null ? (
@@ -98,7 +98,7 @@ export function FilePreviewCard({
         <Row label="Unit">
           <span>°{preview.unit}</span>
           {preview.unit === 'F' && (
-            <span className="ml-1 text-xs font-normal text-slate-500">(converted to °C)</span>
+            <span className="ml-1 text-xs font-normal text-slate-600">(converted to °C)</span>
           )}
         </Row>
         <Row label="Readings">{readings}</Row>

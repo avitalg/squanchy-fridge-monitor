@@ -1,5 +1,5 @@
 export function Loading() {
-  return <p className="py-16 text-center text-sm text-slate-500">Loading…</p>;
+  return <p className="py-16 text-center text-sm text-slate-600">Loading…</p>;
 }
 
 export function ErrorMessage({ message }: { message: string }) {

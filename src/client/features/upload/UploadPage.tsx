@@ -6,6 +6,7 @@ import type { Unit, UploadFileInput, UploadResult } from '../../../shared/types.
 import { primaryButtonClass, tapTargetClass, textLinkClass } from '../../components/controls.ts';
 import { ErrorMessage } from '../../components/PageState.tsx';
 import { api } from '../../lib/api.ts';
+import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { queries } from '../../lib/queries.ts';
 import { FilePreviewCard } from './FilePreviewCard.tsx';
 
@@ -13,6 +14,7 @@ const readFiles = (files: File[]): Promise<UploadFileInput[]> =>
   Promise.all(files.map(async (file) => ({ name: file.name, content: await file.text() })));
 
 export function UploadPage() {
+  usePageTitle('Upload');
   const settings = useQuery(queries.settings());
   const [files, setFiles] = useState<UploadFileInput[]>([]);
   // The last preview or save stays on screen while the next one runs.
@@ -124,7 +126,7 @@ export function UploadPage() {
           </svg>
         </span>
         <span className="mt-3 font-semibold">Choose files</span>
-        <span className="mt-1 text-sm text-slate-500">
+        <span className="mt-1 text-sm text-slate-600">
           or drop them here. Several at once is fine (.csv, .txt)
         </span>
         <input
@@ -141,12 +143,19 @@ export function UploadPage() {
       </label>
 
       {error && <ErrorMessage message={error.message} />}
-      {isBusy && <p className="text-sm text-slate-500">Reading files…</p>}
+      {isBusy && (
+        <p role="status" className="text-sm text-slate-600">
+          Reading files…
+        </p>
+      )}
 
       {result && (
         <>
           {result.saved ? (
-            <p className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
+            <p
+              role="status"
+              className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950"
+            >
               Saved {plural(totalSaved, 'new reading')} from {fileCount}.{' '}
               <Link to="/" className={textLinkClass}>
                 See all fridges
@@ -155,17 +164,17 @@ export function UploadPage() {
           ) : (
             <div className="flex flex-wrap items-start justify-between gap-2">
               {waitingForLogger > 0 ? (
-                <p className="text-sm font-medium text-slate-800">
+                <p role="status" className="text-sm font-medium text-slate-800">
                   {waitingForLogger === 1
                     ? 'Choose a logger for the file marked below.'
                     : `Choose a logger for the ${waitingForLogger} files marked below.`}
                 </p>
               ) : nothingFound ? (
-                <p className="text-sm font-medium text-slate-800">
+                <p role="status" className="text-sm font-medium text-slate-800">
                   Nothing to save: no readings were found. Are these logger files?
                 </p>
               ) : (
-                <p className="text-sm text-slate-600">
+                <p role="status" className="text-sm text-slate-600">
                   {fileCount} · {plural(totalNew, 'new reading')}. Nothing is saved until you press
                   Save.
                   {totalNew === 0 && !isBusy && (

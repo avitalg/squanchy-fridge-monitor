@@ -52,7 +52,7 @@ export function MoveLoggerForm({ fridgeId, onDone }: { fridgeId: number; onDone:
           />
         </label>
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-600">
         Readings before this time stay with the fridge the logger was in before.
       </p>
       <div className="flex gap-2">

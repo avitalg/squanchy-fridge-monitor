@@ -53,11 +53,11 @@ export function ExcursionList({
       {excursions.map((excursion) => (
         <li
           key={excursion.start}
-          className={`flex items-start justify-between gap-3 py-2.5 break-inside-avoid ${
-            excursion.brief ? 'text-slate-500' : 'text-slate-900'
+          className={`flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2.5 break-inside-avoid ${
+            excursion.brief ? 'text-slate-600' : 'text-slate-900'
           }`}
         >
-          <div>
+          <div className="min-w-0">
             <p className="font-medium tabular-nums">{when(excursion, withYear)}</p>
             <p className="mt-0.5 tabular-nums">
               {duration(excursion)} above · peak {formatTemp(excursion.peakC)}
