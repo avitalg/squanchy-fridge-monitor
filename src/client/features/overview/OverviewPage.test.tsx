@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import type { FridgeSummary, Overview, Status } from '../../../shared/types.ts';
 import { api } from '../../lib/api.ts';
 import { renderWithClient } from '../../test/render.tsx';
@@ -185,5 +185,55 @@ describe('OverviewPage data', () => {
       </MemoryRouter>,
     );
     expect(await screen.findByRole('alert')).toHaveTextContent('Server is down');
+  });
+});
+
+describe('OverviewPage URL', () => {
+  function Url() {
+    return <p data-testid="url">{useLocation().search}</p>;
+  }
+
+  const renderAt = (path: string) =>
+    renderWithClient(
+      <MemoryRouter initialEntries={[path]}>
+        <OverviewPage />
+        <Url />
+      </MemoryRouter>,
+    );
+
+  beforeEach(() => {
+    vi.mocked(api.overview).mockClear();
+    vi.mocked(api.overview).mockResolvedValue(overview);
+  });
+
+  it('shows the last 7 days instead of dates it cannot show, and says why', async () => {
+    renderAt('/?from=2025-01-01&to=2026-09-20&status=red');
+
+    expect(
+      await screen.findByText(
+        "Those dates can't be shown: choose at most 366 days. Showing the last 7 days.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('url')).toHaveTextContent('?status=red');
+    expect(api.overview).not.toHaveBeenCalledWith({ from: '2025-01-01', to: '2026-09-20' });
+    expect(screen.getByRole('heading', { name: 'Fridges' })).toBeInTheDocument();
+  });
+
+  it('matches a branch in any case and writes it the way it is stored', async () => {
+    renderAt('/?branch=haifa');
+
+    await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('?branch=Haifa'));
+    expect(screen.getByRole('combobox', { name: 'Branch' })).toHaveValue('Haifa');
+    expect(screen.queryByRole('link', { name: /Walk-in/ })).not.toBeInTheDocument();
+  });
+
+  it('says so when the branch does not exist, and shows all branches', async () => {
+    renderAt('/?branch=Nowhere');
+
+    expect(
+      await screen.findByText('There is no branch called "Nowhere". Showing all branches.'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('url')).toHaveTextContent('');
+    expect(screen.getByRole('link', { name: /Walk-in/ })).toBeInTheDocument();
   });
 });

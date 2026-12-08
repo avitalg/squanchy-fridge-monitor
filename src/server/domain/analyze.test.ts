@@ -201,9 +201,49 @@ describe('analyze', () => {
     expect(analyze(series('2026-09-14T00:00:00', [3, 4, 5])).trendCPerDay).toBeNull();
   });
 
-  it('is grey with no valid readings', () => {
+  it('is grey with no readings at all', () => {
     expect(analyze([]).status).toBe('grey');
-    expect(analyze([at('06:00', null)]).status).toBe('grey');
+  });
+
+  // A logger that only wrote ERR did send a file: "no data" would read as "file not uploaded".
+  it('makes a fridge whose logger wrote only errors amber, not grey', () => {
+    const result = analyze([at('06:00', null), at('06:15', null)]);
+    expect(result).toMatchObject({ status: 'amber', errorReadings: 2, latest: null });
+  });
+
+  it('counts silence that runs into the chosen dates from the last reading before them', () => {
+    const span = {
+      from: '2026-09-15T00:00:00',
+      to: '2026-09-16T00:00:00',
+      dataEnd: '2026-09-16T00:00:00',
+    };
+    const readings = [
+      at('20:00', 3.1), // before the dates: the logger's last reading for 14 hours
+      ...series('2026-09-15T10:00:00', Array(56).fill(3.2)),
+    ];
+    const result = analyze(readings, span);
+    expect(result.gaps).toEqual([
+      { start: '2026-09-14T20:00:00', end: '2026-09-15T10:00:00', minutes: 840 },
+    ]);
+    expect(result.status).toBe('amber');
+  });
+
+  it('has no gap at the start when the reading before the dates is recent', () => {
+    const span = spanUntil('2026-09-14T00:30:00');
+    expect(
+      analyze([at('23:45', 3, '2026-09-13'), at('00:00', 3), at('00:15', 3)], span).gaps,
+    ).toEqual([]);
+  });
+
+  // The trend is shown rounded ("Warming 1°C a day"), so it is judged rounded too.
+  it('judges the trend as it is shown, rounded to 0.1°C a day', () => {
+    const rising = (perDay: number) =>
+      series(
+        '2026-09-14T00:00:00',
+        Array.from({ length: 97 }, (_, i) => 2 + (perDay * i) / 96),
+      );
+    expect(analyze(rising(0.94))).toMatchObject({ trendCPerDay: 0.9, isWarming: false });
+    expect(analyze(rising(0.95))).toMatchObject({ trendCPerDay: 1, isWarming: true });
   });
 
   it('is green when everything is fine', () => {
@@ -226,5 +266,46 @@ describe('compareBySeverity', () => {
       .sort(compareBySeverity)
       .map((analysis) => `${analysis.status}${analysis.minutesAboveLimit}`);
     expect(sorted).toEqual(['red90', 'red30', 'amber0', 'grey0', 'green0']);
+  });
+});
+
+describe('analyze, at the edges', () => {
+  // With a reading every 15 minutes, "30 minutes or less" means one or two readings above.
+  it('calls two readings above a door opening, and three a problem', () => {
+    const two = analyze(series('2026-09-14T06:00:00', [4, 6, 6, 4]));
+    expect(two.excursions).toMatchObject([{ durationMinutes: 30, brief: true }]);
+    expect(two.status).toBe('green');
+    const three = analyze(series('2026-09-14T06:00:00', [4, 6, 6, 6, 4]));
+    expect(three.excursions).toMatchObject([{ durationMinutes: 45, brief: false }]);
+    expect(three.status).toBe('red');
+  });
+
+  it('does not split an excursion at error readings shorter than a gap', () => {
+    const result = analyze([
+      at('06:00', 4),
+      at('06:15', 6),
+      at('06:30', null),
+      at('06:45', null),
+      at('07:00', 6),
+      at('07:15', 4),
+    ]);
+    expect(result.excursions).toMatchObject([
+      { start: '2026-09-14T06:15:00', end: '2026-09-14T07:15:00', durationMinutes: 60 },
+    ]);
+    expect(result.errorReadings).toBe(2);
+  });
+
+  it('finds no gap when the newest data in the system is older than the last reading here', () => {
+    expect(
+      analyze([at('06:00', 3.8), at('06:15', 3.9)], spanUntil('2026-09-14T06:00:00')).gaps,
+    ).toEqual([]);
+  });
+
+  // Times are local and have no zone (SPEC §2): these are the known effects, once a year each.
+  it('sees the spring clock change as a 75-minute gap', () => {
+    const result = analyze([at('01:30', 3), at('01:45', 3), at('03:00', 3)]);
+    expect(result.gaps).toEqual([
+      { start: '2026-09-14T01:45:00', end: '2026-09-14T03:00:00', minutes: 75 },
+    ]);
   });
 });

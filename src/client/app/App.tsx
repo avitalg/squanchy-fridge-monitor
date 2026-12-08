@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import { Loading } from '../components/PageState.tsx';
+import { carry } from '../components/urlFilters.ts';
 import { OverviewPage } from '../features/overview/OverviewPage.tsx';
 import { ReportPage } from '../features/report/ReportPage.tsx';
 import { SettingsPage } from '../features/settings/SettingsPage.tsx';
@@ -77,9 +78,24 @@ export function App() {
   const { pathname, search } = useLocation();
   // The overview and a fridge page share the dates and filters in the URL. Every way to all
   // fridges (this link, the menu, the phone button, "← All fridges") hands them on, including
-  // from the overview itself. "Back to last 7 days" on the overview is the way to reset them.
-  const fridgesTo = pathname === '/' || pathname.startsWith('/fridges/') ? `/${search}` : '/';
-  const links = LINKS.map((link) => (link.to === '/' ? { ...link, to: fridgesTo } : link));
+  // from the overview itself. "Back to last 7 days" by the dates is the way to reset them.
+  // The report shares the dates and branch with them (not the colour or which times it lists),
+  // so those travel between the two as well.
+  const isOverview = pathname === '/' || pathname.startsWith('/fridges/');
+  const isReport = pathname === '/report';
+  const fridgesTo = isOverview ? `/${search}` : isReport ? `/${carry(search)}` : '/';
+  const reportTo = isReport
+    ? `/report${search}`
+    : isOverview
+      ? `/report${carry(search)}`
+      : '/report';
+  const links = LINKS.map((link) =>
+    link.to === '/'
+      ? { ...link, to: fridgesTo }
+      : link.to === '/report'
+        ? { ...link, to: reportTo }
+        : link,
+  );
   return (
     <div className="min-h-dvh bg-slate-100 text-slate-900 antialiased pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0 print:bg-white print:pb-0">
       <a

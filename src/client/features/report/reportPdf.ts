@@ -23,7 +23,9 @@ export function matching(excursions: Excursion[], times: Times): Excursion[] {
 export function summaryFor(fridge: FridgeSummary, times: Times): string {
   const { analysis } = fridge;
   if (analysis.latest === null) {
-    return 'No readings for these dates.';
+    return analysis.errorReadings === 0
+      ? 'No readings for these dates.'
+      : `No temperatures: the logger wrote ${analysis.errorReadings === 1 ? '1 error reading' : `${analysis.errorReadings} error readings`}.`;
   }
   const sustained = analysis.excursions.filter((excursion) => !excursion.brief);
   const briefCount = analysis.excursions.length - sustained.length;

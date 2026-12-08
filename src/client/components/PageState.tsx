@@ -12,3 +12,20 @@ export function ErrorMessage({ message }: { message: string }) {
     </p>
   );
 }
+
+/** Why the URL was changed, in one line each: so a link that didn't work as sent is explained. */
+export function UrlNotes({ notes }: { notes: string[] }) {
+  if (notes.length === 0) {
+    return null;
+  }
+  return (
+    <div
+      role="status"
+      className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+    >
+      {notes.map((note) => (
+        <p key={note}>{note}</p>
+      ))}
+    </div>
+  );
+}

@@ -8,7 +8,19 @@ import { renderWithClient } from '../../test/render.tsx';
 import { FridgePage } from './FridgePage.tsx';
 
 vi.mock('./TempChart.tsx', () => ({ TempChart: () => <div /> }));
-vi.mock('../../lib/api.ts', () => ({ api: { fridge: vi.fn(), assignLogger: vi.fn() } }));
+vi.mock('../../lib/api.ts', () => ({
+  api: { fridge: vi.fn(), assignLogger: vi.fn(), settings: vi.fn() },
+}));
+
+beforeEach(() => {
+  vi.mocked(api.settings).mockResolvedValue({
+    fridges: [],
+    loggers: [
+      { id: 'TL-0512', unit: 'C', fridgeId: 1 },
+      { id: 'TL-0999', unit: 'C', fridgeId: null },
+    ],
+  });
+});
 
 const page = (id: number, name: string): FridgePageData => ({
   fridge: { id, branch: 'Jerusalem', name, loggerId: 'TL-0512' },
@@ -58,6 +70,42 @@ describe('FridgePage', () => {
     expect(back).toHaveAttribute(
       'href',
       '/?from=2026-08-01&to=2026-08-07&branch=Jerusalem&status=red',
+    );
+  });
+
+  // The overview and a fridge page share one set of dates (SPEC §3).
+  it('takes dates chosen on the fridge page back to the overview, with the other filters', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+    renderAt('/fridges/1?from=2026-08-01&to=2026-08-07&branch=Jerusalem&status=red');
+
+    await user.click(await screen.findByRole('button', { name: 'Change dates' }));
+    await user.clear(screen.getByLabelText('From'));
+    await user.type(screen.getByLabelText('From'), '2026-09-14');
+    await user.clear(screen.getByLabelText('To'));
+    await user.type(screen.getByLabelText('To'), '2026-09-20');
+    await user.click(screen.getByRole('button', { name: 'Show' }));
+
+    expect(await screen.findByRole('link', { name: /All fridges/ })).toHaveAttribute(
+      'href',
+      '/?from=2026-09-14&to=2026-09-20&branch=Jerusalem&status=red',
+    );
+  });
+
+  it('shows the last 7 days instead of dates it cannot show, and says why', async () => {
+    vi.mocked(api.fridge).mockClear();
+    vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+    renderAt('/fridges/1?from=2026-09-20&to=2026-09-14&branch=Jerusalem');
+
+    expect(
+      await screen.findByText(
+        "Those dates can't be shown: the first date is after the last. Showing the last 7 days.",
+      ),
+    ).toBeInTheDocument();
+    expect(api.fridge).not.toHaveBeenCalledWith(1, { from: '2026-09-20', to: '2026-09-14' });
+    expect(screen.getByRole('link', { name: /All fridges/ })).toHaveAttribute(
+      'href',
+      '/?branch=Jerusalem',
     );
   });
 
@@ -132,6 +180,22 @@ describe('FridgePage', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/0°C a day/)).not.toBeInTheDocument();
     expect(screen.queryByText(/1 times/)).not.toBeInTheDocument();
+  });
+
+  it('explains the error marks on the chart only when there are error readings', async () => {
+    const haifa = page(1, 'Dairy');
+    vi.mocked(api.fridge).mockResolvedValue({
+      ...haifa,
+      analysis: { ...haifa.analysis, status: 'amber', errorReadings: 3 },
+    });
+    const { unmount } = renderAt('/fridges/1');
+    expect(await screen.findByText('Error (ERR)')).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+    renderAt('/fridges/1');
+    expect(await screen.findByText('No data')).toBeInTheDocument();
+    expect(screen.queryByText('Error (ERR)')).not.toBeInTheDocument();
   });
 
   it('tags each time above the limit in plain words and keeps the rules behind ⓘ', async () => {
@@ -214,6 +278,52 @@ describe('FridgePage', () => {
 
     expect(api.assignLogger).toHaveBeenCalledWith('tl-0999', 1, '2026-09-21T08:00');
     expect(await screen.findByRole('button', { name: 'Change logger' })).toBeInTheDocument();
+  });
+
+  describe('a logger ID nobody has used yet (likely a typo)', () => {
+    beforeEach(() => {
+      vi.mocked(api.assignLogger).mockClear();
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const moveIn = async (typed: string) => {
+      const user = userEvent.setup();
+      vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+      vi.mocked(api.assignLogger).mockResolvedValue({
+        id: 9,
+        loggerId: 'TL-05120',
+        fridgeId: 1,
+        start: '2026-09-21T08:00:00',
+        end: null,
+      });
+      renderAt('/fridges/1');
+      await user.click(await screen.findByRole('button', { name: 'Change logger' }));
+      await user.type(screen.getByLabelText('Logger'), typed);
+      await user.click(screen.getByRole('button', { name: 'Put in this fridge' }));
+    };
+
+    it('asks before creating it, and moves nothing when Summer says no', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      await moveIn('tl 05120');
+      expect(confirm).toHaveBeenCalledWith('TL-05120 is new. Create it?');
+      expect(api.assignLogger).not.toHaveBeenCalled();
+    });
+
+    it('creates it and moves it in when she says yes', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      await moveIn('tl 05120');
+      expect(api.assignLogger).toHaveBeenCalledWith('tl 05120', 1, expect.any(String));
+    });
+
+    it('does not ask about a logger we know', async () => {
+      const confirm = vi.spyOn(window, 'confirm');
+      await moveIn('TL-0999');
+      expect(confirm).not.toHaveBeenCalled();
+      expect(api.assignLogger).toHaveBeenCalled();
+    });
   });
 
   it('says why a move was refused', async () => {

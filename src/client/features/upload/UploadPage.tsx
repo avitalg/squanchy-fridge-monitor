@@ -223,10 +223,11 @@ export function UploadPage() {
             <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] border-t border-slate-200 bg-white/95 p-3 backdrop-blur md:static md:border-0 md:bg-transparent md:p-0">
               <button
                 onClick={() => save.mutate(files)}
-                disabled={isBusy || totalNew === 0}
+                // Saving the ready files alone would leave the other one behind unnoticed (SPEC §3.1).
+                disabled={isBusy || totalNew === 0 || waitingForLogger > 0}
                 className={`${primaryButtonClass} w-full py-3 md:w-auto`}
               >
-                {waitingForLogger > 0 && totalNew === 0
+                {waitingForLogger > 0
                   ? 'Choose a logger to save'
                   : `Save ${plural(totalNew, 'new reading')}`}
               </button>

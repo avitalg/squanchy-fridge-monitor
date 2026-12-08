@@ -56,7 +56,7 @@ export function monitoringRouter(db: Db): Router {
       if (period === null) {
         throw new HttpError(400, 'Choose dates for the report');
       }
-      const branch = typeof request.query.branch === 'string' ? request.query.branch : '';
+      const branch = typeof request.query.branch === 'string' ? request.query.branch.trim() : '';
       response.json(getReport(db, period, branch || undefined));
     })
     .all(onlyAllow('GET'));

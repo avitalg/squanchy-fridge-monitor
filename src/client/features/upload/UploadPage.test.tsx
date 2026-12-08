@@ -224,6 +224,34 @@ describe('UploadPage', () => {
       expect(screen.queryByRole('button', { name: /^Save 0/ })).not.toBeInTheDocument();
     });
 
+    it('saves nothing until every file has a logger, even when another file is ready', async () => {
+      const user = userEvent.setup();
+      vi.mocked(api.upload).mockResolvedValue({
+        saved: false,
+        files: [
+          previewOf('haifa dairy.csv'),
+          {
+            ...previewOf('export (7).csv'),
+            loggerId: null,
+            fridges: [],
+            problems: ['Logger not found in the file: choose one'],
+          },
+        ],
+      });
+      renderPage();
+
+      await user.upload(screen.getByLabelText(/Choose files/), [
+        new File(['a'], 'haifa dairy.csv'),
+        new File(['b'], 'export (7).csv'),
+      ]);
+
+      expect(
+        await screen.findByText('Choose a logger for the file marked below.'),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Choose a logger to save' })).toBeDisabled();
+      expect(screen.queryByRole('button', { name: /^Save \d/ })).not.toBeInTheDocument();
+    });
+
     it('starts over with Clear', async () => {
       const user = userEvent.setup();
       renderPage();

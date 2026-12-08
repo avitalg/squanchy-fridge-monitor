@@ -1,5 +1,6 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
+import { findLoggerId } from '../../../server/domain/parseLoggerFile.ts';
 import {
   fieldClass,
   labelClass,
@@ -7,6 +8,7 @@ import {
   secondaryButtonClass,
 } from '../../components/controls.ts';
 import { api } from '../../lib/api.ts';
+import { queries } from '../../lib/queries.ts';
 
 /** Now, as `YYYY-MM-DDTHH:mm` local time, for a datetime-local input. */
 const nowLocal = (): string => {
@@ -18,6 +20,7 @@ const nowLocal = (): string => {
 export function MoveLoggerForm({ fridgeId, onDone }: { fridgeId: number; onDone: () => void }) {
   const [loggerId, setLoggerId] = useState('');
   const [start, setStart] = useState(nowLocal);
+  const settings = useQuery(queries.settings());
   const move = useMutation({
     mutationFn: () => api.assignLogger(loggerId, fridgeId, start),
     onSuccess: onDone,
@@ -25,6 +28,12 @@ export function MoveLoggerForm({ fridgeId, onDone }: { fridgeId: number; onDone:
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    // A move can't be undone, and a typo would make a new logger and take the real one out.
+    const id = findLoggerId(loggerId);
+    const isNew = id !== null && !settings.data?.loggers.some((logger) => logger.id === id);
+    if (isNew && !window.confirm(`${id} is new. Create it?`)) {
+      return;
+    }
     move.mutate();
   };
 
@@ -56,7 +65,8 @@ export function MoveLoggerForm({ fridgeId, onDone }: { fridgeId: number; onDone:
         Readings before this time stay with the fridge the logger was in before.
       </p>
       <div className="flex gap-2">
-        <button disabled={move.isPending} className={primaryButtonClass}>
+        {/* Until the loggers are known, a typo could not be caught. */}
+        <button disabled={move.isPending || !settings.data} className={primaryButtonClass}>
           Put in this fridge
         </button>
         <button type="button" onClick={onDone} className={secondaryButtonClass}>

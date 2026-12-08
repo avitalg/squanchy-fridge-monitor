@@ -8,9 +8,9 @@ function Url() {
   return <p data-testid="url">{useLocation().search}</p>;
 }
 
-function renderPicker() {
+function renderPicker(path = '/?branch=Haifa') {
   render(
-    <MemoryRouter initialEntries={['/?branch=Haifa']}>
+    <MemoryRouter initialEntries={[path]}>
       <PeriodPicker period={{ from: '2026-09-14', to: '2026-09-20' }} />
       <Url />
     </MemoryRouter>,
@@ -44,5 +44,33 @@ describe('PeriodPicker', () => {
       '?branch=Haifa&from=2026-09-01&to=2026-09-20',
     );
     expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
+  });
+
+  it('refuses more than a year before changing the URL, and says why', async () => {
+    const user = userEvent.setup();
+    renderPicker();
+
+    await user.click(screen.getByRole('button', { name: 'Change dates' }));
+    await user.clear(screen.getByLabelText('From'));
+    await user.type(screen.getByLabelText('From'), '2025-01-01');
+    await user.click(screen.getByRole('button', { name: 'Show' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose at most 366 days');
+    expect(screen.getByTestId('url')).toHaveTextContent('?branch=Haifa');
+    expect(screen.getByLabelText('From')).toBeInTheDocument();
+  });
+
+  it('offers the last 7 days again when dates were chosen, keeping the other filters', async () => {
+    const user = userEvent.setup();
+    renderPicker('/?from=2026-09-01&to=2026-09-07&branch=Haifa');
+
+    await user.click(screen.getByRole('button', { name: 'Back to last 7 days' }));
+
+    expect(screen.getByTestId('url')).toHaveTextContent('?branch=Haifa');
+  });
+
+  it('has nothing to go back to on the last 7 days', () => {
+    renderPicker();
+    expect(screen.queryByRole('button', { name: 'Back to last 7 days' })).not.toBeInTheDocument();
   });
 });

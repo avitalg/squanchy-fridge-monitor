@@ -207,6 +207,17 @@ describe('assignments', () => {
     it('is refused a minute past the 31 days', async () => {
       expect((await move('2026-10-21T23:46')).status).toBe(400);
     });
+
+    it('is measured from the newest reading up to today, not from a typo dated years ahead', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-09-25T12:00:00'));
+      try {
+        await api.upload([{ name: 'TL-0231.csv', content: csv([['14/09/2062 06:00', 38]]) }]);
+        expect((await move('2062-09-14T06:00')).status).toBe(400);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it('answers 422 when the fridge in the body does not exist', async () => {
@@ -250,5 +261,32 @@ describe('a logger moved to another fridge (TL-0417, Tel Aviv)', () => {
     expect(displayPage.loggerHistory).toEqual([
       { loggerId: 'TL-0417', start: '2026-09-17T06:00:00', end: null },
     ]);
+  });
+});
+
+describe('renaming and deleting a fridge', () => {
+  it('refuses a rename onto a fridge that already exists', async () => {
+    const dairy = await api.addFridge('Haifa', 'Dairy');
+    await api.addFridge('Haifa', 'Pastry');
+    const response = await request(api.app)
+      .put(`/api/fridges/${dairy}`)
+      .send({ branch: 'haifa', name: 'pastry' });
+    expect(response.status).toBe(409);
+  });
+
+  it('frees the logger of a deleted fridge, and its next file says it is in no fridge', async () => {
+    const dairy = await api.addFridge('Haifa', 'Dairy');
+    await api.assign('TL-0231', dairy, '2026-09-01T00:00');
+    expect((await request(api.app).delete(`/api/fridges/${dairy}`)).status).toBe(204);
+
+    const logger: LoggerInfo = (await request(api.app).get('/api/loggers/TL-0231')).body;
+    expect(logger.fridgeId).toBeNull();
+    const preview = await api.upload(
+      [{ name: 'TL-0231.csv', content: csv([['2026-09-14 06:00', 3.5]]) }],
+      true,
+    );
+    expect(preview.files[0].problems).toContain(
+      'Logger TL-0231 is not in a fridge for these dates: put it in one',
+    );
   });
 });

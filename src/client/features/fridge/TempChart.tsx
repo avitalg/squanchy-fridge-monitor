@@ -25,29 +25,47 @@ export function excursionEndMs(excursion: Excursion): number {
   return Math.max(end, start + QUARTER_HOUR_MS);
 }
 
+/** Error readings are marked on this line: it is always on the chart, which starts at 0°C or lower. */
+const ERROR_MARK_C = 0;
+
+/**
+ * One point per reading. An error reading has no temperature, so the line breaks there, but it
+ * gets a mark of its own: a break alone looks like a gap.
+ */
+export function chartPoints(readings: Reading[], gaps: Analysis['gaps']) {
+  return [
+    ...readings.map((reading) => ({
+      x: toMs(reading.ts),
+      tempC: reading.tempC,
+      errorMark: reading.tempC === null ? ERROR_MARK_C : null,
+    })),
+    // A missing point breaks the line, so a gap is not drawn as a straight line.
+    ...gaps.map((gap) => ({ x: toMs(gap.start) + 1, tempC: null, errorMark: null })),
+  ].sort((a, b) => a.x - b.x);
+}
+
 interface Props {
   readings: Reading[];
   analysis: Analysis;
 }
 
-/** Temperature over time, with the limit line, excursions shaded red and gaps shaded grey. */
+/** Temperature over time: the limit line, excursions shaded red, gaps grey, error readings marked. */
 export function TempChart({ readings, analysis }: Props) {
   const firstMs = toMs(readings[0]?.ts ?? '1970-01-01T00:00:00');
   const lastMs = toMs(readings.at(-1)?.ts ?? '1970-01-01T00:00:00');
   // Over two days or less, show hours on the axis; otherwise days.
   const formatTick = (ms: number): string =>
     lastMs - firstMs <= 2 * 86_400_000 ? fromMs(ms).slice(11, 16) : formatDate(fromMs(ms));
-  const points = [
-    ...readings.map((reading) => ({ x: toMs(reading.ts), tempC: reading.tempC })),
-    // A missing point breaks the line, so a gap is not drawn as a straight line.
-    ...analysis.gaps.map((gap) => ({ x: toMs(gap.start) + 1, tempC: null })),
-  ].sort((a, b) => a.x - b.x);
+  const points = chartPoints(readings, analysis.gaps);
+  const errors = analysis.errorReadings;
+  const errorLabel =
+    errors === 0 ? '' : `, ${errors === 1 ? '1 error reading' : `${errors} error readings`} marked`;
 
   return (
     <div
       className="h-64 w-full md:h-80"
       role="img"
-      aria-label={`Temperature chart with the ${LIMIT_C}°C limit`}
+      aria-label={`Temperature chart with the ${LIMIT_C}°C limit${errorLabel}`}
     >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
@@ -72,7 +90,11 @@ export function TempChart({ readings, analysis }: Props) {
           />
           <Tooltip
             labelFormatter={(ms) => formatDateTime(fromMs(Number(ms)))}
-            formatter={(value) => [formatTemp(Number(value)), 'Temperature']}
+            formatter={(value, name) =>
+              name === 'errorMark'
+                ? ['ERR', 'Error reading']
+                : [formatTemp(Number(value)), 'Temperature']
+            }
           />
           {/* Recharts drops an area that reaches past the data unless told otherwise. */}
           {analysis.gaps.map((gap) => (
@@ -113,6 +135,13 @@ export function TempChart({ readings, analysis }: Props) {
             strokeWidth={1.5}
             dot={false}
             connectNulls={false}
+            isAnimationActive={false}
+          />
+          <Line
+            dataKey="errorMark"
+            stroke="none"
+            dot={{ r: 3, fill: '#b45309', stroke: '#b45309' }}
+            activeDot={false}
             isAnimationActive={false}
           />
         </LineChart>

@@ -89,12 +89,13 @@ export function getFridgePage(db: Db, id: number, period?: Period): FridgePage |
   return { fridge, period: chosen, readings, analysis, loggerHistory: loggerHistory(db, id) };
 }
 
+/** `tel  aviv` and `Tel Aviv` are the same branch, as on the screens. */
+const branchKey = (branch: string): string => branch.trim().replace(/\s+/g, ' ').toLowerCase();
+
 export function getReport(db: Db, period: Period, branch?: string): Report {
   const span = spanOf(db, period);
   const fridges = listFridges(db)
-    .filter(
-      (fridge) => branch === undefined || fridge.branch.toLowerCase() === branch.toLowerCase(),
-    )
+    .filter((fridge) => branch === undefined || branchKey(fridge.branch) === branchKey(branch))
     .map((fridge) => summarize(db, fridge, span));
   return { period, fridges };
 }

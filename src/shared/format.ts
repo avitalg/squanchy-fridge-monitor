@@ -46,10 +46,10 @@ export function describeProblem(analysis: Analysis, limitC: number): string {
     const length =
       longest.endReason === 'no-data'
         ? 'until the data stops'
-        : formatDuration(longest.durationMinutes);
-    return `Above ${limitC}°C for ${length} on ${formatDate(longest.start)} (peak ${formatTemp(longest.peakC)})`;
+        : `for ${formatDuration(longest.durationMinutes)}`;
+    return `Above ${limitC}°C ${length} on ${formatDate(longest.start)} (peak ${formatTemp(longest.peakC)})`;
   }
-  if (analysis.latest === null) {
+  if (analysis.latest === null && analysis.errorReadings === 0) {
     return 'No data';
   }
   if (analysis.status === 'amber') {

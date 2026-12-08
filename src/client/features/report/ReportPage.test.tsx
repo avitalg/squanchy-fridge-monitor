@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import type { Analysis, Excursion, FridgeSummary, Report } from '../../../shared/types.ts';
 import { BRIEF_EXCURSION_MINUTES } from '../../../server/domain/config.ts';
 import { api } from '../../lib/api.ts';
@@ -177,5 +177,58 @@ describe('ReportPage times filter', () => {
     expect(text).toContain('8.1');
     expect(text).not.toContain('Door opening');
     expect(print).not.toHaveBeenCalled();
+  });
+});
+
+describe('ReportPage URL', () => {
+  function Url() {
+    return <p data-testid="url">{useLocation().search}</p>;
+  }
+
+  const renderAt = (path: string) =>
+    renderWithClient(
+      <MemoryRouter initialEntries={[path]}>
+        <ReportPage />
+        <Url />
+      </MemoryRouter>,
+    );
+
+  beforeEach(() => {
+    vi.mocked(api.report).mockResolvedValue(report);
+    vi.mocked(api.settings).mockResolvedValue({
+      fridges: [
+        { id: 1, branch: 'Tel Aviv', name: 'Walk-in', loggerId: 'TL-0417' },
+        { id: 2, branch: 'Haifa', name: 'Dairy', loggerId: 'TL-0231' },
+      ],
+      loggers: [],
+    });
+  });
+
+  it('matches a branch in any case, shows it as chosen and asks for it as stored', async () => {
+    renderAt('/report?branch=tel%20aviv');
+
+    await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('?branch=Tel+Aviv'));
+    expect(screen.getByRole('combobox', { name: 'Branch' })).toHaveValue('Tel Aviv');
+    await waitFor(() => expect(api.report).toHaveBeenLastCalledWith(undefined, 'Tel Aviv'));
+  });
+
+  it('says so when the branch does not exist, and reports on all branches', async () => {
+    renderAt('/report?branch=Nowhere');
+
+    expect(
+      await screen.findByText('There is no branch called "Nowhere". Showing all branches.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Branch' })).toHaveValue('');
+    await waitFor(() => expect(api.report).toHaveBeenLastCalledWith(undefined, undefined));
+  });
+
+  it('keeps the date picker when the report cannot load, so the dates can be chosen', async () => {
+    vi.mocked(api.report).mockRejectedValue(new Error('Choose dates for the report'));
+    renderAt('/report');
+
+    expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent(
+      'Choose dates for the report',
+    );
+    expect(screen.getByRole('button', { name: 'Choose dates' })).toBeInTheDocument();
   });
 });
