@@ -14,7 +14,6 @@ function fridge(id: number, branch: string, name: string, status: Status): Fridg
     id,
     branch,
     name,
-    limitC: 5,
     loggerId: 'TL-0001',
     analysis: {
       status,

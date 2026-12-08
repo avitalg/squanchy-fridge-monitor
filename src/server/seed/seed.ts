@@ -55,14 +55,13 @@ export function seedIfEmpty(db: Db): void {
   }
   inTransaction(db, () => {
     SEED_FRIDGES.forEach((fridge) => {
-      const id = insertFridge(db, { branch: fridge.branch, name: fridge.name, limitC: 5 });
+      const id = insertFridge(db, { branch: fridge.branch, name: fridge.name });
       saveLogger(db, fridge.loggerId, fridge.unit ?? 'C');
       assignLogger(db, fridge.loggerId, id, SEED_START);
     });
     const displayId = insertFridge(db, {
       branch: TEL_AVIV_MOVE.branch,
       name: TEL_AVIV_MOVE.name,
-      limitC: 5,
     });
     assignLogger(db, TEL_AVIV_MOVE.loggerId, displayId, TEL_AVIV_MOVE.start);
   });

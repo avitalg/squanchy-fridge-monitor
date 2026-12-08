@@ -8,7 +8,13 @@ import type {
 import { formatDateTime, formatDuration, plural } from '../../../shared/format.ts';
 import type { Db } from '../../db.ts';
 import { analyze } from '../../domain/analyze.ts';
-import { DEFAULT_LIMIT_C, UNIT_SANITY_LINE } from '../../domain/config.ts';
+import {
+  FRIDGE_F_MAX,
+  FRIDGE_F_MIN,
+  UNIT_GUESS_MIN_READINGS,
+  UNIT_GUESS_MIN_SHARE,
+  UNIT_SANITY_LINE,
+} from '../../domain/config.ts';
 import { findLoggerId, parseLoggerFile, toCelsius } from '../../domain/parseLoggerFile.ts';
 import { insertReadings, storedReadings } from '../readings/readings.repository.ts';
 import {
@@ -27,6 +33,27 @@ function betterUnit(typicalValue: number | null, unit: Unit): Unit | null {
   }
   const looksLike = typicalValue > UNIT_SANITY_LINE ? 'F' : 'C';
   return looksLike === unit ? null : looksLike;
+}
+
+/**
+ * The values when they can only be °F: enough of them, nearly all in the range of a fridge in °F.
+ * Few readings, or a mix, prove nothing, so those fall back to the warning below.
+ */
+function fahrenheitRange(values: number[]): { low: number; high: number } | null {
+  if (values.length < UNIT_GUESS_MIN_READINGS) {
+    return null;
+  }
+  let inRange = 0;
+  let low = Infinity;
+  let high = -Infinity;
+  for (const value of values) {
+    if (value >= FRIDGE_F_MIN && value <= FRIDGE_F_MAX) {
+      inRange++;
+    }
+    low = Math.min(low, value);
+    high = Math.max(high, value);
+  }
+  return inRange / values.length >= UNIT_GUESS_MIN_SHARE ? { low, high } : null;
 }
 
 function median(values: number[]): number | null {
@@ -49,8 +76,14 @@ function processFile(
   const parsed = parseLoggerFile(file.name, file.content);
   const loggerId = findLoggerId(file.loggerId ?? '') ?? parsed.loggerId;
   const logger = loggerId === null ? undefined : getLogger(db, loggerId);
-  const unit = parsed.headerUnit ?? logger?.unit ?? 'C';
-  const unitSource = parsed.headerUnit !== null ? 'file' : logger ? 'settings' : 'default';
+  const values = parsed.readings.flatMap((reading) =>
+    reading.value === null ? [] : [reading.value],
+  );
+  // The file's header and the logger's saved setting both come from a person: they win over a guess.
+  const guess = parsed.headerUnit === null && !logger ? fahrenheitRange(values) : null;
+  const unit = parsed.headerUnit ?? logger?.unit ?? (guess ? 'F' : 'C');
+  const unitSource =
+    parsed.headerUnit !== null ? 'file' : logger ? 'settings' : guess ? 'guessed' : 'default';
 
   const readings: Reading[] = parsed.readings.map((reading) => ({
     ts: reading.ts,
@@ -89,10 +122,8 @@ function processFile(
     savedCount = insertReadings(db, loggerId, readings);
   }
 
-  const analysis = analyze(readings, DEFAULT_LIMIT_C);
-  const typicalValue = median(
-    parsed.readings.flatMap((reading) => (reading.value === null ? [] : [reading.value])),
-  );
+  const analysis = analyze(readings);
+  const typicalValue = median(values);
   const problems: string[] = [];
   if (readings.length === 0) {
     problems.push('No readings found in this file');
@@ -112,8 +143,14 @@ function processFile(
   if (analysis.gaps.length > MAX_GAPS_LISTED) {
     problems.push(`…and ${plural(analysis.gaps.length - MAX_GAPS_LISTED, 'more gap')}`);
   }
-  const suggestedUnit = unitSource === 'file' ? null : betterUnit(typicalValue, unit);
-  if (suggestedUnit !== null) {
+  let suggestedUnit = unitSource === 'file' ? null : betterUnit(typicalValue, unit);
+  if (guess) {
+    // Say what the guess rests on, and let one tap undo it.
+    problems.push(
+      `Read as °F, because ${Number(guess.low.toFixed(1))}–${Number(guess.high.toFixed(1))} is too warm for a fridge in °C`,
+    );
+    suggestedUnit = 'C';
+  } else if (suggestedUnit !== null) {
     problems.push(`Values look like °${suggestedUnit}, but this logger is set to °${unit}`);
   }
   if (differentCount === 1) {
@@ -130,9 +167,7 @@ function processFile(
     if (loggerId === null) {
       problems.push('Logger not found in the file: choose one');
     } else if (fridges.length === 0) {
-      problems.push(
-        `Logger ${loggerId} is not in a fridge for these dates: put it in one from the fridge page`,
-      );
+      problems.push(`Logger ${loggerId} is not in a fridge for these dates: put it in one`);
     } else if (hiddenCount > 0) {
       problems.push(
         `No fridge shows ${hiddenCount} of the ${readings.length} readings: ${loggerId} was in no fridge at those times`,

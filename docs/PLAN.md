@@ -59,7 +59,7 @@ README.md NOTES.md CLAUDE.md
 
 ### Client data
 
-Overview, a fridge page, the report and settings come from the server, and can change from another device (a laptop upload, then the phone). Filters, the period and the branch live in the URL, so a refresh keeps them.
+Overview, a fridge page, the report and settings come from the server, and can change from another device (a laptop upload, then the phone). Filters, the period, the branch and (on the report) which times to list live in the URL, so a refresh keeps them.
 
 | Option                           | Good                                                                                                                        | Not so good here                                                                                                                                                                 |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -79,7 +79,7 @@ Rules:
 ## Database
 
 ```
-fridges(id, branch, name, limit_c DEFAULT 5, UNIQUE(branch, name) NOCASE)
+fridges(id, branch, name, UNIQUE(branch, name) NOCASE)
 loggers(id TEXT PK, unit 'C'|'F' DEFAULT 'C')
 assignments(id, logger_id, fridge_id, start_ts, end_ts NULL)
 readings(logger_id, ts, temp_c NULL /* NULL = ERR */, PRIMARY KEY (logger_id, ts))
@@ -94,7 +94,7 @@ readings(logger_id, ts, temp_c NULL /* NULL = ERR */, PRIMARY KEY (logger_id, ts
 | GET              | `/api/overview?from&to`             | Branches → fridges with status, latest reading and main problem. Last 7 days of data when the dates are left out. |
 | GET              | `/api/report?from&to&branch`        | Excursions and gaps per fridge, for the inspector.                                                                |
 | GET, POST        | `/api/fridges`                      | List fridges; add one (201 with `Location` and the new fridge).                                                   |
-| GET, PUT, DELETE | `/api/fridges/:id`                  | One fridge: branch, name, limit, current logger.                                                                  |
+| GET, PUT, DELETE | `/api/fridges/:id`                  | One fridge: branch, name, current logger.                                                                         |
 | GET              | `/api/fridges/:id/readings?from&to` | The fridge's readings for a period, their analysis and its logger history.                                        |
 | GET              | `/api/loggers`                      | List loggers with their unit and current fridge.                                                                  |
 | GET, PUT         | `/api/loggers/:id`                  | One logger. PUT `{ unit }` creates it (201) or changes it (204).                                                  |

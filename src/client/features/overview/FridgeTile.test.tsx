@@ -8,7 +8,6 @@ const rishon: FridgeSummary = {
   id: 6,
   branch: 'Rishon LeZion',
   name: 'Cream cakes',
-  limitC: 5,
   loggerId: 'TL-0388',
   analysis: {
     status: 'red',

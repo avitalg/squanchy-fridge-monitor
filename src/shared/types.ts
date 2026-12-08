@@ -34,7 +34,7 @@ export interface Analysis {
   excursions: Excursion[];
   gaps: Gap[];
   errorReadings: number;
-  /** Warming (+) or cooling (-) in °C per day over the last day of data, when there is enough. */
+  /** Warming (+) or cooling (-) in °C per day over the last one or two days of data, when there is enough. */
   trendCPerDay: number | null;
   /** The trend is steep enough to warn about. */
   isWarming: boolean;
@@ -51,7 +51,6 @@ export interface FridgeInfo {
   id: number;
   branch: string;
   name: string;
-  limitC: number;
   /** The logger in this fridge now, if any. */
   loggerId: string | null;
 }
@@ -116,7 +115,7 @@ export interface FilePreview {
   fileName: string;
   loggerId: string | null;
   unit: Unit;
-  unitSource: 'file' | 'settings' | 'default';
+  unitSource: 'file' | 'settings' | 'guessed' | 'default';
   /** Fridges the logger was in during the file's dates (more than one if it was moved). */
   fridges: { id: number; branch: string; name: string }[];
   readingCount: number;

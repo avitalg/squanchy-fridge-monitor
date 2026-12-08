@@ -41,7 +41,7 @@ A fridge-temperature monitor for one user (Summer) on a laptop: weekly logger fi
 ## Data rules (do not break)
 
 - Times are stored as local `YYYY-MM-DDTHH:mm:ss` text and compared as strings. Dates from files and requests are parsed only by `parseTimestamp`. For arithmetic on a stored time, append `Z` (``Date.parse(`${ts}Z`)``) so the clock change never shifts it.
-- Temperatures are stored in °C, rounded to 0.1. `NULL` means an error reading, never 0. The unit comes from the logger's setting, never from guessing by value.
+- Temperatures are stored in °C, rounded to 0.1. `NULL` means an error reading, never 0. The unit comes from the file's header, then the logger's setting. Only for a logger nobody has set is it guessed, and only by the narrow rule in SPEC §2 (`fahrenheitRange`): never widen it, because a wrong guess hides a broken fridge.
 - Readings belong to a **logger**. A fridge gets readings only through `assignments` (logger + time range). Assignments never overlap, and a new one must start after the latest existing one.
 - Uploads are idempotent: the same file twice saves nothing new.
 - The sample week (`src/server/seed/sampleFiles.ts`) is a test fixture: if you change it, regenerate `sample-data/` with `npm run sample-data`, then update `sampleWeek.test.ts` and the README table.

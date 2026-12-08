@@ -128,10 +128,10 @@ describe('describeProblem', () => {
 describe('describeTrend', () => {
   it.each([
     [null, null],
-    [0, 'Steady over the last day'],
-    [-0, 'Steady over the last day'],
-    [0.4, 'Warming 0.4°C a day over the last day'],
-    [-0.6, 'Cooling 0.6°C a day over the last day'],
+    [0, 'Steady'],
+    [-0, 'Steady'],
+    [0.4, 'Warming 0.4°C a day'],
+    [-0.6, 'Cooling 0.6°C a day'],
   ])('words a trend of %s', (trend, expected) => {
     expect(describeTrend(trend)).toBe(expected);
   });

@@ -67,6 +67,8 @@ export function UploadPage() {
     void choose([...event.dataTransfer.files]);
   };
 
+  const readFilesAgain = () => preview.mutate(files);
+
   const pickLogger = (index: number, loggerId: string) =>
     show(files.map((file, i) => (i === index ? { ...file, loggerId } : file)));
 
@@ -205,6 +207,13 @@ export function UploadPage() {
                 onPickLogger={(loggerId) => pickLogger(index, loggerId)}
                 pickedLoggerId={files[index]?.loggerId}
                 onUseUnit={(loggerId, unit) => useUnit.mutate({ loggerId, unit })}
+                assign={{
+                  fridges: settings.data?.fridges ?? [],
+                  isNewLogger:
+                    settings.data !== undefined &&
+                    !settings.data.loggers.some((logger) => logger.id === preview.loggerId),
+                  onDone: readFilesAgain,
+                }}
                 saved={result.saved}
               />
             ))}

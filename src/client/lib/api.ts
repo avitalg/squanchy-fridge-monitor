@@ -15,7 +15,6 @@ import type {
 export interface FridgeFormValues {
   branch: string;
   name: string;
-  limitC: number;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

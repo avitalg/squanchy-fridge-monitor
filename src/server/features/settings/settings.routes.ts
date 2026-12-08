@@ -1,13 +1,7 @@
 import { Router } from 'express';
 import { formatDateTime } from '../../../shared/format.ts';
 import type { Db } from '../../db.ts';
-import {
-  DEFAULT_LIMIT_C,
-  MAX_LIMIT_C,
-  MAX_MOVE_DAYS_AFTER_NEWEST_READING,
-  MAX_NAME_LENGTH,
-  MIN_LIMIT_C,
-} from '../../domain/config.ts';
+import { MAX_MOVE_DAYS_AFTER_NEWEST_READING, MAX_NAME_LENGTH } from '../../domain/config.ts';
 import { parseTimestamp } from '../../domain/parseTimestamp.ts';
 import { HttpError, onlyAllow, requireId, requireLoggerId, requireText } from '../../http.ts';
 import { newestReadingTs } from '../readings/readings.repository.ts';
@@ -32,20 +26,9 @@ import {
 } from './loggers.repository.ts';
 
 function parseFridgeInput(body: Record<string, unknown>): FridgeInput {
-  const limitC = body.limitC === undefined ? DEFAULT_LIMIT_C : body.limitC;
-  // Only a real number is a limit: Number(null), Number('') and Number(false) are 0.
-  if (
-    typeof limitC !== 'number' ||
-    !Number.isFinite(limitC) ||
-    limitC < MIN_LIMIT_C ||
-    limitC > MAX_LIMIT_C
-  ) {
-    throw new HttpError(400, `Limit must be between ${MIN_LIMIT_C} and ${MAX_LIMIT_C}°C`);
-  }
   return {
     branch: requireText(body.branch, 'Branch', MAX_NAME_LENGTH),
     name: requireText(body.name, 'Fridge name', MAX_NAME_LENGTH),
-    limitC,
   };
 }
 

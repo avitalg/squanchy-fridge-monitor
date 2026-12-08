@@ -42,7 +42,7 @@ function spanOf(db: Db, period: Period | null): Span | null {
 
 function analyzeFridge(db: Db, fridge: FridgeInfo, span: Span | null) {
   if (span === null) {
-    return { readings: [] as Reading[], analysis: analyze([], fridge.limitC) };
+    return { readings: [] as Reading[], analysis: analyze([]) };
   }
   // A little past both edges, so an excursion that crosses one keeps its real start and end.
   const around = fridgeReadings(
@@ -53,7 +53,7 @@ function analyzeFridge(db: Db, fridge: FridgeInfo, span: Span | null) {
   );
   return {
     readings: around.filter((reading) => reading.ts >= span.from && reading.ts < span.to),
-    analysis: analyze(around, fridge.limitC, span),
+    analysis: analyze(around, span),
   };
 }
 

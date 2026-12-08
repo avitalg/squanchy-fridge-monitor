@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { LIMIT_C } from '../../../server/domain/config.ts';
 import type { FridgeSummary } from '../../../shared/types.ts';
 import { describeProblem, formatTemp } from '../../../shared/format.ts';
 import { STATUS_LABEL, STATUS_STYLE } from '../../components/status.ts';
@@ -9,7 +10,7 @@ export function FridgeTile({ fridge, to }: { fridge: FridgeSummary; to?: string 
   const problem =
     fridge.loggerId === null && analysis.latest === null
       ? 'No logger in this fridge'
-      : describeProblem(analysis, fridge.limitC);
+      : describeProblem(analysis, LIMIT_C);
 
   return (
     <Link

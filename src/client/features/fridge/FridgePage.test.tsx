@@ -11,7 +11,7 @@ vi.mock('./TempChart.tsx', () => ({ TempChart: () => <div /> }));
 vi.mock('../../lib/api.ts', () => ({ api: { fridge: vi.fn(), assignLogger: vi.fn() } }));
 
 const page = (id: number, name: string): FridgePageData => ({
-  fridge: { id, branch: 'Jerusalem', name, limitC: 5, loggerId: 'TL-0512' },
+  fridge: { id, branch: 'Jerusalem', name, loggerId: 'TL-0512' },
   period: { from: '2026-09-14', to: '2026-09-20' },
   readings: [{ ts: '2026-09-14T06:00:00', tempC: 3.8 }],
   analysis: {
@@ -107,7 +107,7 @@ describe('FridgePage', () => {
 
     renderAt('/fridges/1');
 
-    expect(await screen.findByText('Steady over the last day.')).toBeInTheDocument();
+    expect(await screen.findByText('Steady.')).toBeInTheDocument();
     expect(
       screen.getByText('The logger wrote an error instead of a temperature once.'),
     ).toBeInTheDocument();

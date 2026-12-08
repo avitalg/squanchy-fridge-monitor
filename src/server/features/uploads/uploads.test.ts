@@ -115,6 +115,77 @@ describe('uploads', () => {
     expect(preview.suggestedUnit).toBe('F');
   });
 
+  describe('guessing the unit when nothing says it', () => {
+    /** A day of readings every 15 minutes, starting at `first`. */
+    const day = (first: number, last: number, count = 96): [string, number][] =>
+      Array.from({ length: count }, (_, index) => {
+        const minutes = index * 15;
+        const time = `2026-09-14 ${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+        return [time, first + ((last - first) * index) / (count - 1)];
+      });
+
+    it('reads a logger new to the app as °F when every value is 36-42', async () => {
+      const content = csv(day(36, 42));
+      const preview = (await api.upload([{ name: 'TL-0231.csv', content }])).files[0];
+
+      expect(preview.unit).toBe('F');
+      expect(preview.unitSource).toBe('guessed');
+      expect(preview.suggestedUnit).toBe('C');
+      expect(preview.problems).toContain(
+        'Read as °F, because 36–42 is too warm for a fridge in °C',
+      );
+      const logger = (await request(api.app).get('/api/loggers/TL-0231')).body;
+      expect(logger.unit).toBe('F');
+    });
+
+    it('does not guess from a handful of readings', async () => {
+      const content = csv(day(38, 40, 5));
+      const preview = (await api.upload([{ name: 'TL-0231.csv', content }])).files[0];
+
+      expect(preview.unit).toBe('C');
+      expect(preview.unitSource).toBe('default');
+      expect(preview.suggestedUnit).toBe('F');
+    });
+
+    it('does not guess when some readings are cold enough for a fridge in °C', async () => {
+      const rows = day(38, 40);
+      for (let index = 0; index < 20; index++) {
+        rows[index] = [rows[index][0], 4];
+      }
+      const preview = (await api.upload([{ name: 'TL-0231.csv', content: csv(rows) }])).files[0];
+
+      expect(preview.unit).toBe('C');
+      expect(preview.unitSource).toBe('default');
+    });
+
+    it('does not read a warm room as °F: values above the fridge range stay °C', async () => {
+      const preview = (await api.upload([{ name: 'TL-0231.csv', content: csv(day(60, 70)) }]))
+        .files[0];
+
+      expect(preview.unit).toBe('C');
+      expect(preview.unitSource).toBe('default');
+    });
+
+    it('lets the logger setting win over the guess', async () => {
+      await request(api.app).put('/api/loggers/TL-0231').send({ unit: 'C' });
+      const preview = (await api.upload([{ name: 'TL-0231.csv', content: csv(day(36, 42)) }]))
+        .files[0];
+
+      expect(preview.unit).toBe('C');
+      expect(preview.unitSource).toBe('settings');
+      expect(preview.problems).toContain('Values look like °F, but this logger is set to °C');
+    });
+
+    it('lets the file header win over the guess', async () => {
+      const content = ['Time,Temp (°C)', ...day(36, 42).map(([time, temp]) => `${time},${temp}`)];
+      const preview = (await api.upload([{ name: 'TL-0231.csv', content: content.join('\n') }]))
+        .files[0];
+
+      expect(preview.unit).toBe('C');
+      expect(preview.unitSource).toBe('file');
+    });
+  });
+
   it('suggests no unit when the values fit the one in use', async () => {
     const content = csv([['2026-09-14 06:00', 3.8]]);
     const preview = (await api.upload([{ name: 'TL-0512.csv', content }], true)).files[0];
@@ -140,7 +211,7 @@ describe('uploads', () => {
     expect(preview.savedCount).toBe(1);
     expect(preview.fridges).toEqual([]);
     expect(preview.problems).toContain(
-      'Logger TL-0999 is not in a fridge for these dates: put it in one from the fridge page',
+      'Logger TL-0999 is not in a fridge for these dates: put it in one',
     );
   });
 

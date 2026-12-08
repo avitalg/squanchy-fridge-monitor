@@ -2,6 +2,10 @@ import type { Analysis, Excursion, Gap, Reading, Status } from '../../shared/typ
 import {
   BRIEF_EXCURSION_MINUTES,
   GAP_MINUTES,
+  LIMIT_C,
+  SLOW_TREND_MIN_C_PER_DAY,
+  SLOW_TREND_MIN_HOURS,
+  SLOW_TREND_WINDOW_HOURS,
   TREND_MIN_C_PER_DAY,
   TREND_MIN_HOURS,
   TREND_WINDOW_HOURS,
@@ -40,7 +44,7 @@ function findGaps(readings: ValidReading[], periodEnd?: string): Gap[] {
   });
 }
 
-function findExcursions(readings: ValidReading[], limitC: number): Excursion[] {
+function findExcursions(readings: ValidReading[]): Excursion[] {
   const excursions: Excursion[] = [];
   let open: { start: string; lastAbove: string; peakC: number } | null = null;
 
@@ -66,7 +70,7 @@ function findExcursions(readings: ValidReading[], limitC: number): Excursion[] {
     if (previous !== undefined && minutesBetween(previous.ts, reading.ts) > GAP_MINUTES) {
       close(null, 'no-data');
     }
-    if (reading.tempC <= limitC) {
+    if (reading.tempC <= LIMIT_C) {
       close(reading.ts, 'recovered');
       return;
     }
@@ -82,17 +86,23 @@ function findExcursions(readings: ValidReading[], limitC: number): Excursion[] {
   return excursions;
 }
 
-/** Slope of the line of best fit over the last day of readings, in °C per day. */
-function findTrend(readings: ValidReading[]): number | null {
+/** Slope of the line of best fit over the last `windowHours` of readings, in °C per day. */
+function findTrend(readings: ValidReading[], windowHours: number, minHours: number): number | null {
   const last = readings.at(-1);
   if (last === undefined) {
     return null;
   }
-  const windowStart = toMinutes(last.ts) - TREND_WINDOW_HOURS * 60;
-  const points = readings
-    .map((reading) => ({ x: toMinutes(reading.ts), y: reading.tempC }))
-    .filter((point) => point.x >= windowStart);
-  if (points[points.length - 1].x - points[0].x < TREND_MIN_HOURS * 60) {
+  const windowStart = toMinutes(last.ts) - windowHours * 60;
+  // Walk back from the newest reading: a year of readings must not be read for two days of them.
+  const points: { x: number; y: number }[] = [];
+  for (let index = readings.length - 1; index >= 0; index--) {
+    const x = toMinutes(readings[index].ts);
+    if (x < windowStart) {
+      break;
+    }
+    points.push({ x, y: readings[index].tempC });
+  }
+  if (points[0].x - points[points.length - 1].x < minHours * 60) {
     return null;
   }
 
@@ -135,23 +145,28 @@ function overlaps(excursion: Excursion, span: Span): boolean {
  * start and end. Everything else counts only the readings inside the span.
  * Without a span, every reading counts and silence after the last one is ignored.
  */
-export function analyze(readings: Reading[], limitC: number, span?: Span): Analysis {
+export function analyze(readings: Reading[], span?: Span): Analysis {
   const inSpan =
     span === undefined
       ? readings
       : readings.filter((reading) => reading.ts >= span.from && reading.ts < span.to);
   const valid = inSpan.filter(isValid);
-  const excursions = findExcursions(readings.filter(isValid), limitC).filter(
+  const excursions = findExcursions(readings.filter(isValid)).filter(
     (excursion) => span === undefined || overlaps(excursion, span),
   );
-  const trendCPerDay = findTrend(valid);
+  const dayTrend = findTrend(valid, TREND_WINDOW_HOURS, TREND_MIN_HOURS);
+  const slowTrend = findTrend(valid, SLOW_TREND_WINDOW_HOURS, SLOW_TREND_MIN_HOURS);
+  const isFast = (dayTrend ?? 0) >= TREND_MIN_C_PER_DAY;
+  const isSlow = (slowTrend ?? 0) >= SLOW_TREND_MIN_C_PER_DAY;
+  // Report the slope that raised the alarm, the steeper day first.
+  const trendCPerDay = !isFast && isSlow ? slowTrend : dayTrend;
   const result = {
     latest: valid.at(-1) ?? null,
     excursions,
     gaps: valid.length === 0 ? [] : findGaps(valid, span?.dataEnd),
     errorReadings: inSpan.length - valid.length,
     trendCPerDay,
-    isWarming: (trendCPerDay ?? 0) >= TREND_MIN_C_PER_DAY,
+    isWarming: isFast || isSlow,
     minutesAboveLimit: excursions.reduce((sum, excursion) => sum + excursion.durationMinutes, 0),
   };
   return { status: statusOf(result), ...result };

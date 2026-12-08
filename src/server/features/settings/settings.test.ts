@@ -31,27 +31,6 @@ describe('settings', () => {
     expect(response.status).toBe(400);
   });
 
-  // Number(null), Number('') and Number(false) are all 0: a fridge with a 0°C limit is red
-  // whenever it reads above freezing, so a missing limit must never become one.
-  it.each([[null], [''], [[]], [false]])(
-    'refuses a limit that is not a number: %j',
-    async (limitC) => {
-      const create = await request(api.app)
-        .post('/api/fridges')
-        .send({ branch: 'Haifa', name: 'Dairy', limitC });
-      expect(create.status).toBe(400);
-
-      const id = await api.addFridge('Haifa', 'Pastry');
-      const update = await request(api.app)
-        .put(`/api/fridges/${id}`)
-        .send({ branch: 'Haifa', name: 'Pastry', limitC });
-      expect(update.status).toBe(400);
-      expect(((await request(api.app).get(`/api/fridges/${id}`)).body as FridgeInfo).limitC).toBe(
-        5,
-      );
-    },
-  );
-
   // A name with no spaces and hundreds of characters stretches every list it is shown in.
   it.each([
     ['Branch', { branch: 'x'.repeat(61), name: 'Dairy' }],
@@ -67,39 +46,48 @@ describe('settings', () => {
     expect((await request(api.app).post('/api/fridges').send(longest)).status).toBe(201);
   });
 
-  it('gives a fridge the default limit when none is sent', async () => {
-    const response = await request(api.app)
+  // We do not know that fridges differ, so there is one limit for all of them, in config.ts.
+  it('has no limit of its own: a limit sent by an older client is ignored', async () => {
+    const created = await request(api.app)
       .post('/api/fridges')
-      .send({ branch: 'Haifa', name: 'Dairy' });
-    expect(response.status).toBe(201);
-    expect((response.body as FridgeInfo).limitC).toBe(5);
+      .send({ branch: 'Haifa', name: 'Dairy', limitC: 8 });
+    expect(created.status).toBe(201);
+    expect(created.body).not.toHaveProperty('limitC');
+    const id = created.body.id;
+    await api.assign('TL-0231', id, '2026-09-01T00:00');
+    await api.upload([
+      {
+        name: 'TL-0231.csv',
+        content: csv([
+          ['2026-09-14 06:00', 6.5],
+          ['2026-09-14 08:00', 6.5],
+        ]),
+      },
+    ]);
+
+    const overview = (await request(api.app).get('/api/overview')).body;
+    expect(overview.branches[0].fridges[0].analysis.status).toBe('red');
+    const listed: FridgeInfo[] = (await request(api.app).get('/api/fridges')).body;
+    expect(listed[0]).not.toHaveProperty('limitC');
   });
 
-  it('updates a fridge limit and a logger unit', async () => {
+  it('updates a fridge name and a logger unit', async () => {
     const id = await api.addFridge('Haifa', 'Dairy');
-    await request(api.app)
-      .put(`/api/fridges/${id}`)
-      .send({ branch: 'Haifa', name: 'Dairy', limitC: 4 });
+    await request(api.app).put(`/api/fridges/${id}`).send({ branch: 'Haifa', name: 'Pastry' });
     await request(api.app).put('/api/loggers/TL-0231').send({ unit: 'F' });
     const fridge: FridgeInfo = (await request(api.app).get(`/api/fridges/${id}`)).body;
     const loggers: LoggerInfo[] = (await request(api.app).get('/api/loggers')).body;
-    expect(fridge.limitC).toBe(4);
+    expect(fridge.name).toBe('Pastry');
     expect(loggers).toEqual([{ id: 'TL-0231', unit: 'F', fridgeId: null }]);
   });
 
   it('returns a new fridge with where to find it', async () => {
     const response = await request(api.app)
       .post('/api/fridges')
-      .send({ branch: 'Haifa', name: 'Dairy', limitC: 4 });
+      .send({ branch: 'Haifa', name: 'Dairy' });
     expect(response.status).toBe(201);
     const fridge: FridgeInfo = response.body;
-    expect(fridge).toEqual({
-      id: fridge.id,
-      branch: 'Haifa',
-      name: 'Dairy',
-      limitC: 4,
-      loggerId: null,
-    });
+    expect(fridge).toEqual({ id: fridge.id, branch: 'Haifa', name: 'Dairy', loggerId: null });
     expect(response.headers.location).toBe(`/api/fridges/${fridge.id}`);
     expect((await request(api.app).get(`/api/fridges/${fridge.id}`)).body).toEqual(fridge);
   });

@@ -4,11 +4,10 @@ import type { Db } from '../../db.ts';
 export interface FridgeInput {
   branch: string;
   name: string;
-  limitC: number;
 }
 
 const FRIDGE_SELECT = `
-  SELECT f.id, f.branch, f.name, f.limit_c AS limitC,
+  SELECT f.id, f.branch, f.name,
     (SELECT a.logger_id FROM assignments a WHERE a.fridge_id = f.id AND a.end_ts IS NULL) AS loggerId
   FROM fridges f`;
 
@@ -29,15 +28,15 @@ function existingBranchSpelling(db: Db, branch: string): string {
 
 export function insertFridge(db: Db, input: FridgeInput): number {
   const result = db
-    .prepare('INSERT INTO fridges (branch, name, limit_c) VALUES (?, ?, ?)')
-    .run(existingBranchSpelling(db, input.branch), input.name, input.limitC);
+    .prepare('INSERT INTO fridges (branch, name) VALUES (?, ?)')
+    .run(existingBranchSpelling(db, input.branch), input.name);
   return Number(result.lastInsertRowid);
 }
 
 export function updateFridge(db: Db, id: number, input: FridgeInput): boolean {
   const result = db
-    .prepare('UPDATE fridges SET branch = ?, name = ?, limit_c = ? WHERE id = ?')
-    .run(existingBranchSpelling(db, input.branch), input.name, input.limitC, id);
+    .prepare('UPDATE fridges SET branch = ?, name = ? WHERE id = ?')
+    .run(existingBranchSpelling(db, input.branch), input.name, id);
   return result.changes > 0;
 }
 

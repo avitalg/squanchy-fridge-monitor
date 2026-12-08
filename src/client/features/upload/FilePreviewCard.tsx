@@ -1,6 +1,18 @@
-import type { FilePreview, Unit } from '../../../shared/types.ts';
+import { useState } from 'react';
+import { findLoggerId } from '../../../server/domain/parseLoggerFile.ts';
+import type { FilePreview, FridgeInfo, Unit } from '../../../shared/types.ts';
 import { formatDateTime, plural } from '../../../shared/format.ts';
-import { panelClass, selectClass, tapTargetClass } from '../../components/controls.ts';
+import {
+  fieldClass,
+  panelClass,
+  secondaryButtonClass,
+  selectClass,
+  tapTargetClass,
+} from '../../components/controls.ts';
+import { PutInFridge } from './PutInFridge.tsx';
+
+/** The select's own value for "type one that is not in the list". */
+const NEW_LOGGER = 'new-logger';
 
 interface Props {
   preview: FilePreview;
@@ -11,6 +23,8 @@ interface Props {
   pickedLoggerId?: string;
   /** Saves the logger's unit, when its values look like the other one. */
   onUseUnit?: (loggerId: string, unit: Unit) => void;
+  /** Lets Summer put a logger that is in no fridge into one, without leaving this screen. */
+  assign?: { fridges: FridgeInfo[]; isNewLogger: boolean; onDone: () => void };
   saved?: boolean;
 }
 
@@ -29,9 +43,29 @@ export function FilePreviewCard({
   onPickLogger,
   pickedLoggerId,
   onUseUnit,
+  assign,
   saved = false,
 }: Props) {
   const { loggerId, suggestedUnit } = preview;
+  const [isTyping, setIsTyping] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [typedProblem, setTypedProblem] = useState<string | null>(null);
+  // A logger typed here is not in the list yet, but the select must still show it.
+  const options =
+    pickedLoggerId && !loggers.some((logger) => logger.id === pickedLoggerId)
+      ? [...loggers, { id: pickedLoggerId, label: `${pickedLoggerId} · new logger` }]
+      : loggers;
+  const pickTyped = () => {
+    const id = findLoggerId(typed);
+    if (id === null) {
+      setTypedProblem('Logger IDs look like TL-0512');
+      return;
+    }
+    setTypedProblem(null);
+    setIsTyping(false);
+    setTyped('');
+    onPickLogger(id);
+  };
   let readings: React.ReactNode = `${plural(preview.readingCount, 'reading')} · ${preview.newReadingCount} new`;
   if (saved) {
     readings = `${preview.savedCount} saved`;
@@ -66,19 +100,54 @@ export function FilePreviewCard({
               </label>
               <select
                 id={selectId}
-                value={pickedLoggerId ?? ''}
-                onChange={(event) => onPickLogger(event.target.value)}
+                value={isTyping ? NEW_LOGGER : (pickedLoggerId ?? '')}
+                onChange={(event) => {
+                  if (event.target.value === NEW_LOGGER) {
+                    setIsTyping(true);
+                  } else {
+                    setIsTyping(false);
+                    onPickLogger(event.target.value);
+                  }
+                }}
                 className={`${selectClass} w-full ${pickedLoggerId ? '' : 'border-amber-400 bg-amber-50'}`}
               >
                 <option value="" disabled>
                   Choose…
                 </option>
-                {loggers.map((logger) => (
+                {options.map((logger) => (
                   <option key={logger.id} value={logger.id}>
                     {logger.label}
                   </option>
                 ))}
+                <option value={NEW_LOGGER}>New logger…</option>
               </select>
+              {isTyping && (
+                <span className="mt-2 flex gap-2">
+                  <label htmlFor={`${selectId}-new`} className="sr-only">
+                    New logger ID
+                  </label>
+                  <input
+                    id={`${selectId}-new`}
+                    value={typed}
+                    placeholder="TL-0512"
+                    onChange={(event) => setTyped(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        pickTyped();
+                      }
+                    }}
+                    className={`${fieldClass} min-w-0 flex-1`}
+                  />
+                  <button type="button" onClick={pickTyped} className={secondaryButtonClass}>
+                    Use this logger
+                  </button>
+                </span>
+              )}
+              {typedProblem && (
+                <span role="alert" className="mt-1 block text-sm text-red-700">
+                  {typedProblem}
+                </span>
+              )}
             </>
           )}
         </Row>
@@ -110,6 +179,21 @@ export function FilePreviewCard({
           </Row>
         )}
       </dl>
+      {assign &&
+        !saved &&
+        loggerId !== null &&
+        preview.readingCount > 0 &&
+        preview.fridges.length === 0 &&
+        preview.first !== null && (
+          <PutInFridge
+            loggerId={loggerId}
+            unit={preview.unit}
+            isNewLogger={assign.isNewLogger}
+            start={preview.first}
+            fridges={assign.fridges}
+            onDone={assign.onDone}
+          />
+        )}
       {preview.problems.length > 0 ? (
         <ul className="mt-2 space-y-1 rounded-md bg-amber-50 p-2 text-amber-900">
           {preview.problems.map((problem) => (

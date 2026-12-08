@@ -6,7 +6,7 @@ import { openDb } from '../db.ts';
 
 export interface TestApi {
   app: Express;
-  addFridge: (branch: string, name: string, limitC?: number) => Promise<number>;
+  addFridge: (branch: string, name: string) => Promise<number>;
   assign: (loggerId: string, fridgeId: number, start: string) => Promise<void>;
   upload: (files: UploadFileInput[], dryRun?: boolean) => Promise<UploadResult>;
 }
@@ -17,8 +17,8 @@ export function createTestApi(): TestApi {
 
   return {
     app,
-    async addFridge(branch, name, limitC = 5) {
-      const response = await request(app).post('/api/fridges').send({ branch, name, limitC });
+    async addFridge(branch, name) {
+      const response = await request(app).post('/api/fridges').send({ branch, name });
       expect(response.status).toBe(201);
       return response.body.id;
     },
