@@ -6,7 +6,9 @@ import { api } from '../lib/api.ts';
 import { renderWithClient } from '../test/render.tsx';
 import { App } from './App.tsx';
 
-vi.mock('../lib/api.ts', () => ({ api: { overview: vi.fn(), fridge: vi.fn() } }));
+vi.mock('../lib/api.ts', () => ({
+  api: { overview: vi.fn(), fridge: vi.fn(), report: vi.fn(), settings: vi.fn() },
+}));
 vi.mock('../features/fridge/TempChart.tsx', () => ({ TempChart: () => <div /> }));
 
 describe('App', () => {
@@ -91,6 +93,20 @@ describe('App', () => {
       links.forEach((link) => expect(link).toHaveAttribute('href', `/${query}`));
     });
 
+    it('brings the dates and branch back from the report, but not its own filter', async () => {
+      vi.mocked(api.report).mockReturnValue(new Promise(() => {}));
+      vi.mocked(api.settings).mockReturnValue(new Promise(() => {}));
+      renderAt('/report?from=2026-08-01&to=2026-08-07&branch=Haifa&times=over');
+
+      const links = [
+        await screen.findByRole('link', { name: /^Squanchy/ }),
+        ...screen.getAllByRole('link', { name: 'Fridges' }),
+      ];
+      links.forEach((link) =>
+        expect(link).toHaveAttribute('href', '/?from=2026-08-01&to=2026-08-07&branch=Haifa'),
+      );
+    });
+
     it('goes to the plain overview from a page that has no overview dates', async () => {
       renderAt(`/upload${query}`);
 
@@ -99,6 +115,30 @@ describe('App', () => {
         ...screen.getAllByRole('link', { name: 'Fridges' }),
       ];
       links.forEach((link) => expect(link).toHaveAttribute('href', '/'));
+    });
+  });
+
+  describe('the way to the report', () => {
+    it('takes the dates and branch along from the overview and a fridge, not the colour', async () => {
+      vi.mocked(api.fridge).mockReturnValue(new Promise(() => {}));
+      renderAt('/fridges/1?from=2026-08-01&to=2026-08-07&branch=Haifa&status=red');
+
+      const links = await screen.findAllByRole('link', { name: 'Report' });
+      expect(links).toHaveLength(2);
+      links.forEach((link) =>
+        expect(link).toHaveAttribute('href', '/report?from=2026-08-01&to=2026-08-07&branch=Haifa'),
+      );
+    });
+
+    it('keeps the report as it is when "Report" is clicked on the report', async () => {
+      vi.mocked(api.report).mockReturnValue(new Promise(() => {}));
+      vi.mocked(api.settings).mockReturnValue(new Promise(() => {}));
+      renderAt('/report?branch=Haifa&times=door');
+
+      const links = await screen.findAllByRole('link', { name: 'Report' });
+      links.forEach((link) =>
+        expect(link).toHaveAttribute('href', '/report?branch=Haifa&times=door'),
+      );
     });
   });
 });

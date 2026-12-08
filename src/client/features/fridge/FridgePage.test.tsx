@@ -73,6 +73,42 @@ describe('FridgePage', () => {
     );
   });
 
+  // The overview and a fridge page share one set of dates (SPEC §3).
+  it('takes dates chosen on the fridge page back to the overview, with the other filters', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+    renderAt('/fridges/1?from=2026-08-01&to=2026-08-07&branch=Jerusalem&status=red');
+
+    await user.click(await screen.findByRole('button', { name: 'Change dates' }));
+    await user.clear(screen.getByLabelText('From'));
+    await user.type(screen.getByLabelText('From'), '2026-09-14');
+    await user.clear(screen.getByLabelText('To'));
+    await user.type(screen.getByLabelText('To'), '2026-09-20');
+    await user.click(screen.getByRole('button', { name: 'Show' }));
+
+    expect(await screen.findByRole('link', { name: /All fridges/ })).toHaveAttribute(
+      'href',
+      '/?from=2026-09-14&to=2026-09-20&branch=Jerusalem&status=red',
+    );
+  });
+
+  it('shows the last 7 days instead of dates it cannot show, and says why', async () => {
+    vi.mocked(api.fridge).mockClear();
+    vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
+    renderAt('/fridges/1?from=2026-09-20&to=2026-09-14&branch=Jerusalem');
+
+    expect(
+      await screen.findByText(
+        "Those dates can't be shown: the first date is after the last. Showing the last 7 days.",
+      ),
+    ).toBeInTheDocument();
+    expect(api.fridge).not.toHaveBeenCalledWith(1, { from: '2026-09-20', to: '2026-09-14' });
+    expect(screen.getByRole('link', { name: /All fridges/ })).toHaveAttribute(
+      'href',
+      '/?branch=Jerusalem',
+    );
+  });
+
   it('goes back to the plain overview when it was opened without any', async () => {
     vi.mocked(api.fridge).mockResolvedValue(page(1, 'Dairy'));
     renderAt('/fridges/1');
