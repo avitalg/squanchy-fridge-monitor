@@ -76,8 +76,8 @@ export function describeTrend(trendCPerDay: number | null): string | null {
     return null;
   }
   if (trendCPerDay === 0) {
-    return 'Steady over the last day';
+    return 'Steady';
   }
   const direction = trendCPerDay > 0 ? 'Warming' : 'Cooling';
-  return `${direction} ${Math.abs(trendCPerDay)}°C a day over the last day`;
+  return `${direction} ${Math.abs(trendCPerDay)}°C a day`;
 }

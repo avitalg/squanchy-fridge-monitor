@@ -34,7 +34,7 @@ export interface Analysis {
   excursions: Excursion[];
   gaps: Gap[];
   errorReadings: number;
-  /** Warming (+) or cooling (-) in °C per day over the last day of data, when there is enough. */
+  /** Warming (+) or cooling (-) in °C per day over the last one or two days of data, when there is enough. */
   trendCPerDay: number | null;
   /** The trend is steep enough to warn about. */
   isWarming: boolean;
