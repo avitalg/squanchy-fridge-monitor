@@ -89,11 +89,7 @@ describe('PutInFridge', () => {
     await user.click(screen.getByRole('button', { name: 'Put TL-0900 in this fridge' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
-    expect(api.createFridge).toHaveBeenCalledWith({
-      branch: 'Beersheba',
-      name: 'Display',
-      limitC: 5,
-    });
+    expect(api.createFridge).toHaveBeenCalledWith({ branch: 'Beersheba', name: 'Display' });
     expect(api.assignLogger).toHaveBeenCalledWith('TL-0900', 9, START);
   });
 

@@ -43,23 +43,22 @@ describe('SettingsPage', () => {
     expect(api.deleteFridge).toHaveBeenCalledWith(1);
   });
 
-  it('lets the limit be cleared to type a new one, and does not save an empty limit as 0', async () => {
+  // The limit is the same for every fridge, so there is nothing to type, and fridges are made
+  // from the upload preview, where the logger and its dates are known.
+  it('has no limit field and no form to add a fridge', async () => {
     const user = userEvent.setup();
     vi.mocked(api.settings).mockResolvedValue(settings('C'));
     vi.mocked(api.updateFridge).mockResolvedValue(undefined);
     renderWithClient(<SettingsPage />);
 
-    await user.click(await screen.findByRole('button', { name: 'Edit Haifa Dairy' }));
-    // The edit form opens in place of the row, above the form that adds a fridge.
-    const [limit] = screen.getAllByLabelText('Limit °C');
-    await user.clear(limit);
-    expect(limit).toHaveValue(null);
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(api.updateFridge).not.toHaveBeenCalled();
+    expect(await screen.findByText('TL-0231')).toBeInTheDocument();
+    expect(screen.queryByText(/Limit/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Add a fridge' })).not.toBeInTheDocument();
 
-    await user.type(limit, '8');
+    await user.click(screen.getByRole('button', { name: 'Edit Haifa Dairy' }));
+    expect(screen.queryByLabelText(/Limit/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(api.updateFridge).toHaveBeenCalledWith(1, { branch: 'Haifa', name: 'Dairy', limitC: 8 });
+    expect(api.updateFridge).toHaveBeenCalledWith(1, { branch: 'Haifa', name: 'Dairy' });
   });
 
   it('announces a failed save as an alert', async () => {
