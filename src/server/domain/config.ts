@@ -14,3 +14,5 @@ export const TREND_MIN_C_PER_DAY = 1;
 export const UNIT_SANITY_LINE = 20;
 export const OVERVIEW_DAYS = 7;
 export const MAX_PERIOD_DAYS = 366;
+/** A logger move this far past the newest reading is a typo in the date, not a plan. */
+export const MAX_MOVE_DAYS_AFTER_NEWEST_READING = 31;
