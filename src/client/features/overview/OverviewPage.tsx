@@ -9,7 +9,7 @@ import {
 } from '../../components/controls.ts';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
-import { StatusBadge } from '../../components/StatusBadge.tsx';
+import { STATUS_LABEL, STATUS_STYLE } from '../../components/status.ts';
 import { queries } from '../../lib/queries.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { FridgeRow, FridgeTile } from './FridgeTile.tsx';
@@ -122,47 +122,13 @@ export function OverviewPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-3">
-        <div>
+        <div className="flex items-center justify-between gap-3">
           <h1 className="text-2xl font-bold tracking-tight">Fridges</h1>
-          {data.period ? (
-            <div className="flex flex-wrap items-center gap-x-2">
-              <PeriodPicker key={`${data.period.from}-${data.period.to}`} period={data.period} />
-              {period && (
-                <button
-                  type="button"
-                  onClick={showLastWeek}
-                  className="rounded-lg px-1.5 py-0.5 text-sm font-medium text-sky-700 hover:bg-sky-50"
-                >
-                  Back to last 7 days
-                </button>
-              )}
-            </div>
-          ) : (
-            <p className="mt-1 text-sm text-slate-600">No readings yet.</p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {STATUSES.filter((item) => countOf(item) > 0 || item === status).map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={item === status}
-              onClick={() => setFilter('status', item === status ? '' : item)}
-              className={`${tapTargetClass} flex items-center gap-1 rounded-full py-0.5 pr-2 pl-0.5 text-sm transition ${
-                item === status
-                  ? 'bg-white ring-2 ring-slate-900'
-                  : 'bg-white/60 ring-1 ring-slate-200 hover:bg-white'
-              }`}
-            >
-              <StatusBadge status={item} />
-              <span className="font-semibold tabular-nums text-slate-800">{countOf(item)}</span>
-            </button>
-          ))}
           <select
             aria-label="Branch"
             value={branch}
             onChange={(event) => setFilter('branch', event.target.value)}
-            className={`${selectClass} ml-auto py-1.5 font-medium`}
+            className={`${selectClass} min-w-0 max-w-[60%] py-1.5 font-medium`}
           >
             <option value="">All branches</option>
             {data.branches.map((group) => (
@@ -171,6 +137,48 @@ export function OverviewPage() {
               </option>
             ))}
           </select>
+        </div>
+        {data.period ? (
+          <div className={`${panelClass} space-y-2 px-4 py-3`}>
+            <PeriodPicker key={`${data.period.from}-${data.period.to}`} period={data.period} />
+            {period && (
+              <button
+                type="button"
+                onClick={showLastWeek}
+                className={`${tapTargetClass} -ml-2 rounded-lg px-2 text-sm font-medium text-sky-700 hover:bg-sky-50`}
+              >
+                Back to last 7 days
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-slate-600">No readings yet.</p>
+        )}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-2">
+          {STATUSES.filter((item) => countOf(item) > 0 || item === status).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={item === status}
+              onClick={() => setFilter('status', item === status ? '' : item)}
+              className={`${tapTargetClass} rounded-2xl bg-white px-3 py-2 text-left shadow-sm transition ${
+                item === status
+                  ? 'ring-2 ring-slate-900'
+                  : 'ring-1 ring-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <span className="flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                <span
+                  className={`size-2 shrink-0 rounded-full ${STATUS_STYLE[item].dot}`}
+                  aria-hidden
+                />
+                {STATUS_LABEL[item]}
+              </span>{' '}
+              <span className="block text-2xl leading-tight font-bold tabular-nums">
+                {countOf(item)}
+              </span>
+            </button>
+          ))}
         </div>
       </header>
 
@@ -190,9 +198,12 @@ export function OverviewPage() {
 
       {attention.length > 0 && (
         <section aria-labelledby="needs-attention" className="space-y-3">
-          <h2 id="needs-attention" className="font-semibold tracking-tight">
-            Needs attention
-          </h2>
+          <div className="flex items-baseline gap-2">
+            <h2 id="needs-attention" className="font-semibold tracking-tight">
+              Needs attention
+            </h2>
+            <span className="text-sm text-slate-600">· {attention.length}</span>
+          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {attention.map((fridge) => (
               <FridgeTile key={fridge.id} fridge={fridge} to={linkTo(fridge.id)} />

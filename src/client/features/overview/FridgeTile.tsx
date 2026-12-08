@@ -21,8 +21,10 @@ export function FridgeTile({ fridge, to }: { fridge: FridgeSummary; to?: string 
         <div className="min-w-0 break-words">
           {/* The colour alone says nothing to a screen reader. */}
           <span className="sr-only">{STATUS_LABEL[analysis.status]}:</span>{' '}
-          <p className="text-xs font-medium text-slate-600">{fridge.branch}</p>
-          <p className="flex items-center gap-2 font-semibold tracking-tight">
+          <p className="text-xs font-semibold tracking-[0.12em] text-slate-600 uppercase">
+            {fridge.branch}
+          </p>
+          <p className="mt-0.5 flex items-center gap-2 text-lg font-semibold tracking-tight">
             <span
               className={`size-2.5 shrink-0 rounded-full ${STATUS_STYLE[analysis.status].dot}`}
               aria-hidden
@@ -30,11 +32,11 @@ export function FridgeTile({ fridge, to }: { fridge: FridgeSummary; to?: string 
             {fridge.name}
           </p>
         </div>
-        <span className="text-xl leading-none font-semibold tracking-tight tabular-nums">
+        <span className="text-lg leading-snug font-semibold tracking-tight text-slate-700 tabular-nums">
           {formatTemp(analysis.latest?.tempC ?? null)}
         </span>
       </div>
-      <p className="mt-2 text-sm leading-snug text-slate-800">{problem}</p>
+      <p className="mt-2 text-base leading-snug font-medium text-slate-900">{problem}</p>
     </Link>
   );
 }

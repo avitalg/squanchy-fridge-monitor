@@ -8,7 +8,7 @@ import {
   formatTemp,
 } from '../../../shared/format.ts';
 import { BRIEF_EXCURSION_MINUTES, GAP_MINUTES, LIMIT_C } from '../../../server/domain/config.ts';
-import { panelClass, textLinkClass } from '../../components/controls.ts';
+import { panelClass, tapTargetClass } from '../../components/controls.ts';
 import { ExcursionList, ExcursionTag } from '../../components/ExcursionList.tsx';
 import { GapList } from '../../components/GapList.tsx';
 import { InfoButton } from '../../components/InfoButton.tsx';
@@ -97,7 +97,7 @@ export function FridgePage() {
       {/* The overview's dates and filters came in the URL: hand them back. */}
       <Link
         to={searchParams.size === 0 ? '/' : `/?${searchParams}`}
-        className={`text-sm ${textLinkClass}`}
+        className={`${tapTargetClass} -ml-1 inline-flex items-center rounded-lg px-1 text-sm font-medium text-slate-700 hover:text-slate-900 md:min-h-0`}
       >
         ← All fridges
       </Link>

@@ -92,7 +92,7 @@ export function ReportPage() {
   return (
     <div className="space-y-4">
       <header className="space-y-3 print:hidden">
-        <div>
+        <div className="space-y-2">
           <h1 className="text-2xl font-bold tracking-tight">Inspector report</h1>
           {data && (
             <PeriodPicker key={`${data.period.from}-${data.period.to}`} period={data.period} />
