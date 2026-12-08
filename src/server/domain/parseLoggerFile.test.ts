@@ -20,6 +20,17 @@ describe('parseLoggerFile', () => {
     expect(file.readings).toEqual([{ ts: '2026-09-14T06:00:00', value: 4.1 }]);
   });
 
+  it('reads a file saved by Excel for Mac, whose lines end in a bare carriage return', () => {
+    const file = parseLoggerFile(
+      'x.csv',
+      'Time,Temp\r2026-09-14 06:00,3.8\r2026-09-14 06:15,3.9\r',
+    );
+    expect(file.readings).toEqual([
+      { ts: '2026-09-14T06:00:00', value: 3.8 },
+      { ts: '2026-09-14T06:15:00', value: 3.9 },
+    ]);
+  });
+
   it('works without a header row', () => {
     const file = parseLoggerFile('x.csv', '2026-09-14 06:00,4.1\n2026-09-14 06:15,4.3\n');
     expect(file.readings).toHaveLength(2);
