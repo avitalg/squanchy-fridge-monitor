@@ -119,4 +119,97 @@ describe('FilePreviewCard', () => {
     );
     expect(screen.queryByRole('button', { name: /^Use °/ })).not.toBeInTheDocument();
   });
+
+  describe('a logger that is not in the list yet', () => {
+    const unknown: FilePreview = { ...jerusalem, fileName: 'export.csv', loggerId: null };
+
+    it('lets Summer type it, in any spelling the file might use', async () => {
+      const user = userEvent.setup();
+      const onPickLogger = vi.fn();
+      render(
+        <FilePreviewCard
+          preview={unknown}
+          loggers={[]}
+          onPickLogger={onPickLogger}
+          pickedLoggerId=""
+        />,
+      );
+
+      await user.selectOptions(screen.getByLabelText('Logger'), 'New logger…');
+      await user.type(screen.getByLabelText('New logger ID'), 'tl 900');
+      await user.click(screen.getByRole('button', { name: 'Use this logger' }));
+
+      expect(onPickLogger).toHaveBeenCalledWith('TL-0900');
+    });
+
+    it('says what an ID looks like when the typed one is not one', async () => {
+      const user = userEvent.setup();
+      const onPickLogger = vi.fn();
+      render(
+        <FilePreviewCard
+          preview={unknown}
+          loggers={[]}
+          onPickLogger={onPickLogger}
+          pickedLoggerId=""
+        />,
+      );
+
+      await user.selectOptions(screen.getByLabelText('Logger'), 'New logger…');
+      await user.type(screen.getByLabelText('New logger ID'), 'fridge 3');
+      await user.click(screen.getByRole('button', { name: 'Use this logger' }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Logger IDs look like TL-0512');
+      expect(onPickLogger).not.toHaveBeenCalled();
+    });
+
+    it('keeps showing the logger she typed, marked as new', () => {
+      render(
+        <FilePreviewCard
+          preview={unknown}
+          loggers={[{ id: 'TL-0512', label: 'TL-0512 · Jerusalem Dairy' }]}
+          onPickLogger={() => {}}
+          pickedLoggerId="TL-0900"
+        />,
+      );
+
+      expect(screen.getByLabelText('Logger')).toHaveDisplayValue('TL-0900 · new logger');
+    });
+  });
+
+  describe('a logger that is in no fridge for these dates', () => {
+    const loose: FilePreview = { ...jerusalem, fridges: [] };
+    const assign = { fridges: [], isNewLogger: true, onDone: () => {} };
+
+    it('offers to put it in a fridge', () => {
+      render(
+        <FilePreviewCard preview={loose} loggers={[]} onPickLogger={() => {}} assign={assign} />,
+      );
+      expect(screen.getByRole('button', { name: 'Put TL-0512 in this fridge' })).toBeVisible();
+    });
+
+    it('does not offer it for a file that is already saved', () => {
+      render(
+        <FilePreviewCard
+          preview={loose}
+          loggers={[]}
+          onPickLogger={() => {}}
+          assign={assign}
+          saved
+        />,
+      );
+      expect(screen.queryByRole('button', { name: /in this fridge/ })).not.toBeInTheDocument();
+    });
+
+    it('does not offer it when the logger is already in a fridge', () => {
+      render(
+        <FilePreviewCard
+          preview={jerusalem}
+          loggers={[]}
+          onPickLogger={() => {}}
+          assign={assign}
+        />,
+      );
+      expect(screen.queryByRole('button', { name: /in this fridge/ })).not.toBeInTheDocument();
+    });
+  });
 });

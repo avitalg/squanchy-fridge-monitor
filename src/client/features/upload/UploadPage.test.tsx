@@ -8,7 +8,13 @@ import { renderWithClient } from '../../test/render.tsx';
 import { UploadPage } from './UploadPage.tsx';
 
 vi.mock('../../lib/api.ts', () => ({
-  api: { settings: vi.fn(), upload: vi.fn(), saveLogger: vi.fn() },
+  api: {
+    settings: vi.fn(),
+    upload: vi.fn(),
+    saveLogger: vi.fn(),
+    createFridge: vi.fn(),
+    assignLogger: vi.fn(),
+  },
 }));
 
 const haifa = (unit: 'C' | 'F'): FilePreview => ({
@@ -289,5 +295,37 @@ describe('UploadPage', () => {
 
     expect(await screen.findByDisplayValue(/^TL-0702/)).toBeInTheDocument();
     expect(vi.mocked(api.upload).mock.lastCall?.[0][0].loggerId).toBe('TL-0702');
+  });
+
+  it('puts a logger that is in no fridge into one from the preview, then reads the files again', async () => {
+    const user = userEvent.setup();
+    const loose: FilePreview = { ...haifa('C'), loggerId: 'TL-0900', fridges: [], problems: [] };
+    vi.mocked(api.settings).mockResolvedValue({
+      fridges: [{ id: 4, branch: 'Haifa', name: 'Dairy', limitC: 5, loggerId: null }],
+      loggers: [],
+    });
+    vi.mocked(api.upload)
+      .mockResolvedValueOnce({ saved: false, files: [loose] })
+      .mockResolvedValue({
+        saved: false,
+        files: [{ ...loose, fridges: [{ id: 4, branch: 'Haifa', name: 'Dairy' }] }],
+      });
+    vi.mocked(api.saveLogger).mockResolvedValue(undefined);
+    vi.mocked(api.assignLogger).mockResolvedValue({} as never);
+    renderWithClient(
+      <MemoryRouter>
+        <UploadPage />
+      </MemoryRouter>,
+    );
+
+    await user.upload(screen.getByLabelText(/Choose files/), new File(['x'], 'haifa dairy.csv'));
+    await user.type(await screen.findByLabelText('Branch'), 'Haifa');
+    await user.type(screen.getByLabelText('Fridge'), 'Dairy');
+    await user.click(screen.getByRole('button', { name: 'Put TL-0900 in this fridge' }));
+
+    expect(await screen.findByText('Haifa · Dairy')).toBeInTheDocument();
+    expect(api.assignLogger).toHaveBeenCalledWith('TL-0900', 4, '2026-09-14T00:00:00');
+    expect(api.upload).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('button', { name: /in this fridge/ })).not.toBeInTheDocument();
   });
 });
