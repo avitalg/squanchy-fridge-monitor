@@ -57,12 +57,25 @@ export function fridgeReadings(db: Db, fridgeId: number, from: string, to: strin
   });
 }
 
-export function newestReadingTs(db: Db): string | null {
+function newestReadingUpTo(db: Db, last: string): string | null {
   const row = db
     .prepare(
       // One index lookup per logger: MAX(ts) over the whole table would read every row.
-      'SELECT MAX((SELECT MAX(r.ts) FROM readings r WHERE r.logger_id = l.id)) AS ts FROM loggers l',
+      'SELECT MAX((SELECT MAX(r.ts) FROM readings r WHERE r.logger_id = l.id AND r.ts <= ?)) AS ts FROM loggers l',
     )
-    .get() as { ts: string | null };
+    .get(last) as { ts: string | null };
   return row.ts;
+}
+
+const pad = (value: number): string => String(value).padStart(2, '0');
+
+/**
+ * The newest reading dated no later than today on this laptop. A typo like 14/09/2062 is saved
+ * with the rest, but must not move every screen's dates into 2062. If every reading is after
+ * today, the laptop's clock is wrong, not the files: then the newest reading.
+ */
+export function newestReadingTs(db: Db): string | null {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return newestReadingUpTo(db, `${today}T23:59:59`) ?? newestReadingUpTo(db, '9999-12-31T23:59:59');
 }
