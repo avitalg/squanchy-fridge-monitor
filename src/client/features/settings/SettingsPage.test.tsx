@@ -11,7 +11,7 @@ vi.mock('../../lib/api.ts', () => ({
 }));
 
 const settings = (unit: 'C' | 'F'): SettingsData => ({
-  fridges: [{ id: 1, branch: 'Haifa', name: 'Dairy', limitC: 5, loggerId: 'TL-0231' }],
+  fridges: [{ id: 1, branch: 'Haifa', name: 'Dairy', loggerId: 'TL-0231' }],
   loggers: [{ id: 'TL-0231', unit, fridgeId: 1 }],
 });
 

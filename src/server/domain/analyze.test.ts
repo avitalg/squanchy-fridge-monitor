@@ -1,8 +1,6 @@
 import type { Analysis, Reading } from '../../shared/types.ts';
 import { type Span, analyze, compareBySeverity } from './analyze.ts';
 
-const LIMIT = 5;
-
 const at = (time: string, tempC: number | null, day = '2026-09-14'): Reading => ({
   ts: `${day}T${time}:00`,
   tempC,
@@ -41,7 +39,6 @@ describe('analyze', () => {
         at('00:00', 6, '2026-09-15'),
         at('00:15', 4, '2026-09-15'),
       ],
-      LIMIT,
       span,
     );
     expect(result.excursions).toMatchObject([
@@ -56,10 +53,12 @@ describe('analyze', () => {
   });
 
   it('treats a single door-opening spike as brief and the fridge as green (Tel Aviv walk-in)', () => {
-    const result = analyze(
-      [at('05:45', 4.0), at('06:00', 4.1), at('06:15', 9.4), at('06:30', 4.3)],
-      LIMIT,
-    );
+    const result = analyze([
+      at('05:45', 4.0),
+      at('06:00', 4.1),
+      at('06:15', 9.4),
+      at('06:30', 4.3),
+    ]);
     expect(result.excursions).toEqual([
       {
         start: '2026-09-14T06:15:00',
@@ -75,10 +74,12 @@ describe('analyze', () => {
   });
 
   it('marks a fridge still above the limit at the last reading as red (Rishon cream cakes)', () => {
-    const result = analyze(
-      [at('06:00', 4.6), at('06:15', 5.4), at('06:30', 6.3), at('06:45', 7.1)],
-      LIMIT,
-    );
+    const result = analyze([
+      at('06:00', 4.6),
+      at('06:15', 5.4),
+      at('06:30', 6.3),
+      at('06:45', 7.1),
+    ]);
     expect(result.excursions).toEqual([
       {
         start: '2026-09-14T06:15:00',
@@ -94,17 +95,17 @@ describe('analyze', () => {
   });
 
   it('marks a long excursion that recovered as red', () => {
-    const result = analyze(series('2026-09-14T06:00:00', [4, 6, 6, 6, 6, 6, 6, 6, 6, 4]), LIMIT);
+    const result = analyze(series('2026-09-14T06:00:00', [4, 6, 6, 6, 6, 6, 6, 6, 6, 4]));
     expect(result.excursions[0]).toMatchObject({ durationMinutes: 120, brief: false });
     expect(result.status).toBe('red');
   });
 
   it('counts a reading exactly at the limit as fine', () => {
-    expect(analyze([at('06:00', 5), at('06:15', 5)], LIMIT).excursions).toEqual([]);
+    expect(analyze([at('06:00', 5), at('06:15', 5)]).excursions).toEqual([]);
   });
 
   it('finds a gap of more than an hour and makes the fridge amber (Jerusalem dairy)', () => {
-    const result = analyze([at('06:00', 3.8), at('06:15', 3.9), at('08:30', 4.0)], LIMIT);
+    const result = analyze([at('06:00', 3.8), at('06:15', 3.9), at('08:30', 4.0)]);
     expect(result.gaps).toEqual([
       { start: '2026-09-14T06:15:00', end: '2026-09-14T08:30:00', minutes: 135 },
     ]);
@@ -112,11 +113,7 @@ describe('analyze', () => {
   });
 
   it('counts silence at the end of the period as a gap: the logger may have died', () => {
-    const result = analyze(
-      [at('06:00', 3.8), at('06:15', 3.9)],
-      LIMIT,
-      spanUntil('2026-09-17T05:45:00'),
-    );
+    const result = analyze([at('06:00', 3.8), at('06:15', 3.9)], spanUntil('2026-09-17T05:45:00'));
     expect(result.gaps).toEqual([
       { start: '2026-09-14T06:15:00', end: '2026-09-17T05:45:00', minutes: 4290 },
     ]);
@@ -125,7 +122,7 @@ describe('analyze', () => {
 
   it('does not count the end of the period as silence when the last reading is recent', () => {
     expect(
-      analyze([at('06:00', 3.8), at('06:15', 3.9)], LIMIT, spanUntil('2026-09-14T07:00:00')).gaps,
+      analyze([at('06:00', 3.8), at('06:15', 3.9)], spanUntil('2026-09-14T07:00:00')).gaps,
     ).toEqual([]);
   });
 
@@ -134,32 +131,35 @@ describe('analyze', () => {
       '2026-09-14T00:00:00',
       Array.from({ length: 97 }, (_, i) => 3 + i * 0.002),
     );
-    expect(analyze(slow, LIMIT)).toMatchObject({ isWarming: false, status: 'green' });
+    expect(analyze(slow)).toMatchObject({ isWarming: false, status: 'green' });
   });
 
   it('does not call exactly one hour a gap', () => {
-    expect(analyze([at('06:00', 3.8), at('07:00', 3.9)], LIMIT).gaps).toEqual([]);
+    expect(analyze([at('06:00', 3.8), at('07:00', 3.9)]).gaps).toEqual([]);
   });
 
   it('counts error readings, treats them as missing, and makes the fridge amber (Haifa)', () => {
-    const result = analyze([at('06:00', 3.5), at('06:15', 3.9), at('06:30', null)], LIMIT);
+    const result = analyze([at('06:00', 3.5), at('06:15', 3.9), at('06:30', null)]);
     expect(result.errorReadings).toBe(1);
     expect(result.latest).toEqual(at('06:15', 3.9));
     expect(result.status).toBe('amber');
   });
 
   it('treats error readings in a row as a gap', () => {
-    const result = analyze(
-      [at('06:00', 3.5), at('06:15', null), at('06:30', null), at('06:45', null), at('07:30', 3.6)],
-      LIMIT,
-    );
+    const result = analyze([
+      at('06:00', 3.5),
+      at('06:15', null),
+      at('06:30', null),
+      at('06:45', null),
+      at('07:30', 3.6),
+    ]);
     expect(result.gaps).toEqual([
       { start: '2026-09-14T06:00:00', end: '2026-09-14T07:30:00', minutes: 90 },
     ]);
   });
 
   it('ends an excursion that runs into a gap as unknown and keeps it red', () => {
-    const result = analyze([at('06:00', 4), at('06:15', 6), at('09:00', 4)], LIMIT);
+    const result = analyze([at('06:00', 4), at('06:15', 6), at('09:00', 4)]);
     expect(result.excursions).toEqual([
       {
         start: '2026-09-14T06:15:00',
@@ -176,7 +176,7 @@ describe('analyze', () => {
   it('spots a fridge slowly warming before it crosses the limit', () => {
     // 2 days, every 15 minutes, from 1.8°C rising 1.5°C a day: never above 5°C.
     const values = Array.from({ length: 193 }, (_, index) => 1.8 + (1.5 * index) / 96);
-    const result = analyze(series('2026-09-14T00:00:00', values), LIMIT);
+    const result = analyze(series('2026-09-14T00:00:00', values));
     expect(result.excursions).toEqual([]);
     expect(result.trendCPerDay).toBeCloseTo(1.5, 1);
     expect(result.status).toBe('amber');
@@ -191,7 +191,7 @@ describe('analyze', () => {
       );
 
     it('calls 0.6°C a day over two days warming, though it never crosses the limit', () => {
-      const result = analyze(drift(48, 0.6), LIMIT);
+      const result = analyze(drift(48, 0.6));
       expect(result.excursions).toEqual([]);
       expect(result.isWarming).toBe(true);
       expect(result.trendCPerDay).toBeCloseTo(0.6, 1);
@@ -199,37 +199,38 @@ describe('analyze', () => {
     });
 
     it('does not call 0.3°C a day warming: that is a normal wobble', () => {
-      expect(analyze(drift(48, 0.3), LIMIT)).toMatchObject({ isWarming: false, status: 'green' });
+      expect(analyze(drift(48, 0.3))).toMatchObject({ isWarming: false, status: 'green' });
     });
 
     it('needs a day and a half of data for the two-day check', () => {
-      expect(analyze(drift(30, 0.6), LIMIT)).toMatchObject({ isWarming: false, status: 'green' });
+      expect(analyze(drift(30, 0.6))).toMatchObject({ isWarming: false, status: 'green' });
     });
   });
 
   it('is not fooled into a warming trend by one spike', () => {
     const values = Array.from({ length: 97 }, (_, index) => (index === 48 ? 9.4 : 4));
-    const result = analyze(series('2026-09-14T00:00:00', values), LIMIT);
+    const result = analyze(series('2026-09-14T00:00:00', values));
     expect(Math.abs(result.trendCPerDay ?? 0)).toBeLessThan(1);
     expect(result.status).toBe('green');
   });
 
   it('does not report a trend from less than 12 hours of data', () => {
-    expect(analyze(series('2026-09-14T00:00:00', [3, 4, 5]), LIMIT).trendCPerDay).toBeNull();
+    expect(analyze(series('2026-09-14T00:00:00', [3, 4, 5])).trendCPerDay).toBeNull();
   });
 
   it('is grey with no valid readings', () => {
-    expect(analyze([], LIMIT).status).toBe('grey');
-    expect(analyze([at('06:00', null)], LIMIT).status).toBe('grey');
+    expect(analyze([]).status).toBe('grey');
+    expect(analyze([at('06:00', null)]).status).toBe('grey');
   });
 
   it('is green when everything is fine', () => {
-    const result = analyze(series('2026-09-14T00:00:00', [3.8, 3.9, 4.0, 3.9]), LIMIT);
+    const result = analyze(series('2026-09-14T00:00:00', [3.8, 3.9, 4.0, 3.9]));
     expect(result).toMatchObject({ status: 'green', excursions: [], gaps: [], errorReadings: 0 });
   });
 
-  it('uses the fridge limit it is given', () => {
-    expect(analyze([at('06:00', 7), at('06:15', 7)], 8).status).toBe('green');
+  it('judges every fridge by the one limit, 5°C', () => {
+    expect(analyze([at('06:00', 5.1), at('06:15', 5.1)]).status).toBe('red');
+    expect(analyze([at('06:00', 5), at('06:15', 5)]).status).toBe('green');
   });
 });
 

@@ -67,7 +67,7 @@ React (Vite, Tailwind, TanStack Query) → Express REST API → SQLite (`node:sq
 ## Assumptions
 
 - Logger files are CSV or text (comma, semicolon or tab), one logger per file, in local Israel time.
-- 5°C is the default limit. Above it for 30 minutes or less, then back under, is a door opening. No reading for more than an hour is a gap. A rise of 1°C a day or more over the last 24 hours, or 0.5°C a day or more over the last 48 hours, is a warning.
+- 5°C is the limit for every fridge. Above it for 30 minutes or less, then back under, is a door opening. No reading for more than an hour is a gap. A rise of 1°C a day or more over the last 24 hours, or 0.5°C a day or more over the last 48 hours, is a warning.
 - All of these are in [config.ts](src/server/domain/config.ts), and the open ones are questions for Summer in [NOTES.md](NOTES.md).
 
 ## What I'd improve next

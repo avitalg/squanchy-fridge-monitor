@@ -37,9 +37,8 @@ function FridgeRow({ fridge, branches }: { fridge: FridgeInfo; branches: string[
     return (
       <li className="py-3">
         <FridgeForm
-          initial={{ branch: fridge.branch, name: fridge.name, limitC: fridge.limitC }}
+          initial={{ branch: fridge.branch, name: fridge.name }}
           branches={branches}
-          submitLabel="Save"
           onSubmit={async (values) => {
             await update.mutateAsync(values);
             setIsEditing(false);
@@ -55,9 +54,7 @@ function FridgeRow({ fridge, branches }: { fridge: FridgeInfo; branches: string[
     <li className="flex items-center justify-between gap-3 py-2.5 text-sm">
       <span className="min-w-0">
         <span className="font-medium">{fridge.name}</span>
-        <span className="block text-xs text-slate-600">
-          Limit {fridge.limitC}°C · {fridge.loggerId ?? 'no logger'}
-        </span>
+        <span className="block text-xs text-slate-600">{fridge.loggerId ?? 'no logger'}</span>
       </span>
       <button
         onClick={() => setIsEditing(true)}
@@ -73,7 +70,6 @@ function FridgeRow({ fridge, branches }: { fridge: FridgeInfo; branches: string[
 export function SettingsPage() {
   usePageTitle('Settings');
   const { data, error } = useQuery(queries.settings());
-  const createFridge = useMutation({ mutationFn: api.createFridge });
   if (error) {
     return <ErrorMessage message={error.message} />;
   }
@@ -108,16 +104,6 @@ export function SettingsPage() {
             </ul>
           </div>
         ))}
-        <div className="border-t border-slate-200 pt-3">
-          <h3 className="mb-1 text-sm font-medium">Add a fridge</h3>
-          <FridgeForm
-            branches={branches}
-            submitLabel="Add"
-            onSubmit={async (values) => {
-              await createFridge.mutateAsync(values);
-            }}
-          />
-        </div>
       </Section>
     </div>
   );

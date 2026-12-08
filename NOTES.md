@@ -28,7 +28,7 @@
 
 1. Can you forward one real file from each branch? Format (CSV vs Excel), separators and logger IDs are guesses from the sample table.
 2. How do you know which logger a file came from today: the file name, the sender, a label on the logger?
-3. Is 5°C right for every fridge? Do cream cakes or display fridges have other limits? Is there a _minimum_ (freezing)?
+3. Is 5°C right for every fridge? Do cream cakes or display fridges have other limits? Is there a _minimum_ (freezing)? (We use 5°C for all, one constant in `config.ts`; a limit per fridge was removed until we know they differ.)
 4. Is a door-opening spike of up to 30 minutes OK, or is there a rule from the Ministry?
 5. What does the inspector want to see: a printed page, a PDF by email, a period of how long?
 6. Did the Tel Aviv walk-in get a new logger after TL-0417 moved? Right now it has none, so it shows amber: "no data since Thu 17/09".
@@ -38,7 +38,7 @@
 ## What's not done / with one more hour
 
 - **Not done:** users and login (anyone on the Wi-Fi can use it), alerts, `.xlsx` import, importing the old combined Excel sheet, a minimum temperature, time zones (a daylight-saving switch can add or hide one hour once a year), deleting a bad upload, correcting a past logger move, flagging silence at the _start_ of a period (only the end is checked).
-- **With one more hour:** a "delete this upload" button; Playwright end-to-end tests for upload → overview → report; showing the warming trend in the inspector report too; a per-branch limit default.
+- **With one more hour:** a "delete this upload" button; Playwright end-to-end tests for upload → overview → report; showing the warming trend in the inspector report too.
 
 ## How I worked with the AI tool (Claude Code)
 

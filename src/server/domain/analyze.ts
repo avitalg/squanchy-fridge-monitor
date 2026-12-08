@@ -2,6 +2,7 @@ import type { Analysis, Excursion, Gap, Reading, Status } from '../../shared/typ
 import {
   BRIEF_EXCURSION_MINUTES,
   GAP_MINUTES,
+  LIMIT_C,
   SLOW_TREND_MIN_C_PER_DAY,
   SLOW_TREND_MIN_HOURS,
   SLOW_TREND_WINDOW_HOURS,
@@ -43,7 +44,7 @@ function findGaps(readings: ValidReading[], periodEnd?: string): Gap[] {
   });
 }
 
-function findExcursions(readings: ValidReading[], limitC: number): Excursion[] {
+function findExcursions(readings: ValidReading[]): Excursion[] {
   const excursions: Excursion[] = [];
   let open: { start: string; lastAbove: string; peakC: number } | null = null;
 
@@ -69,7 +70,7 @@ function findExcursions(readings: ValidReading[], limitC: number): Excursion[] {
     if (previous !== undefined && minutesBetween(previous.ts, reading.ts) > GAP_MINUTES) {
       close(null, 'no-data');
     }
-    if (reading.tempC <= limitC) {
+    if (reading.tempC <= LIMIT_C) {
       close(reading.ts, 'recovered');
       return;
     }
@@ -144,13 +145,13 @@ function overlaps(excursion: Excursion, span: Span): boolean {
  * start and end. Everything else counts only the readings inside the span.
  * Without a span, every reading counts and silence after the last one is ignored.
  */
-export function analyze(readings: Reading[], limitC: number, span?: Span): Analysis {
+export function analyze(readings: Reading[], span?: Span): Analysis {
   const inSpan =
     span === undefined
       ? readings
       : readings.filter((reading) => reading.ts >= span.from && reading.ts < span.to);
   const valid = inSpan.filter(isValid);
-  const excursions = findExcursions(readings.filter(isValid), limitC).filter(
+  const excursions = findExcursions(readings.filter(isValid)).filter(
     (excursion) => span === undefined || overlaps(excursion, span),
   );
   const dayTrend = findTrend(valid, TREND_WINDOW_HOURS, TREND_MIN_HOURS);

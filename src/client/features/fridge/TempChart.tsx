@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { LIMIT_C } from '../../../server/domain/config.ts';
 import type { Analysis, Excursion, Reading } from '../../../shared/types.ts';
 import { formatDate, formatDateTime, formatTemp } from '../../../shared/format.ts';
 
@@ -27,11 +28,10 @@ export function excursionEndMs(excursion: Excursion): number {
 interface Props {
   readings: Reading[];
   analysis: Analysis;
-  limitC: number;
 }
 
 /** Temperature over time, with the limit line, excursions shaded red and gaps shaded grey. */
-export function TempChart({ readings, analysis, limitC }: Props) {
+export function TempChart({ readings, analysis }: Props) {
   const firstMs = toMs(readings[0]?.ts ?? '1970-01-01T00:00:00');
   const lastMs = toMs(readings.at(-1)?.ts ?? '1970-01-01T00:00:00');
   // Over two days or less, show hours on the axis; otherwise days.
@@ -47,7 +47,7 @@ export function TempChart({ readings, analysis, limitC }: Props) {
     <div
       className="h-64 w-full md:h-80"
       role="img"
-      aria-label={`Temperature chart with the ${limitC}°C limit`}
+      aria-label={`Temperature chart with the ${LIMIT_C}°C limit`}
     >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
@@ -64,7 +64,7 @@ export function TempChart({ readings, analysis, limitC }: Props) {
           <YAxis
             domain={[
               (min: number) => Math.floor(Math.min(min, 0)),
-              (max: number) => Math.ceil(Math.max(max, limitC + 2)),
+              (max: number) => Math.ceil(Math.max(max, LIMIT_C + 2)),
             ]}
             tickFormatter={(value: number) => `${value}°`}
             fontSize={12}
@@ -96,11 +96,11 @@ export function TempChart({ readings, analysis, limitC }: Props) {
             />
           ))}
           <ReferenceLine
-            y={limitC}
+            y={LIMIT_C}
             stroke="#dc2626"
             strokeDasharray="5 4"
             label={{
-              value: `${limitC}°C`,
+              value: `${LIMIT_C}°C`,
               position: 'insideTopLeft',
               fill: '#dc2626',
               fontSize: 12,

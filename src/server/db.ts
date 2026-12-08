@@ -11,7 +11,6 @@ const SCHEMA = `
     id      INTEGER PRIMARY KEY,
     branch  TEXT NOT NULL COLLATE NOCASE,
     name    TEXT NOT NULL COLLATE NOCASE,
-    limit_c REAL NOT NULL DEFAULT 5,
     UNIQUE (branch, name)
   );
   CREATE TABLE IF NOT EXISTS loggers (

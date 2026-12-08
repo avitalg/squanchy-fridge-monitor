@@ -14,7 +14,6 @@ const fridge = (id: number, branch: string, name: string): FridgeInfo => ({
   id,
   branch,
   name,
-  limitC: 5,
   loggerId: null,
 });
 const fridges = [

@@ -9,7 +9,6 @@ import { formatDateTime, formatDuration, plural } from '../../../shared/format.t
 import type { Db } from '../../db.ts';
 import { analyze } from '../../domain/analyze.ts';
 import {
-  DEFAULT_LIMIT_C,
   FRIDGE_F_MAX,
   FRIDGE_F_MIN,
   UNIT_GUESS_MIN_READINGS,
@@ -123,7 +122,7 @@ function processFile(
     savedCount = insertReadings(db, loggerId, readings);
   }
 
-  const analysis = analyze(readings, DEFAULT_LIMIT_C);
+  const analysis = analyze(readings);
   const typicalValue = median(values);
   const problems: string[] = [];
   if (readings.length === 0) {

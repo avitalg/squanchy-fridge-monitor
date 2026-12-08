@@ -8,7 +8,7 @@ import {
   primaryButtonClass,
   selectClass,
 } from '../../components/controls.ts';
-import { BRIEF_EXCURSION_MINUTES } from '../../../server/domain/config.ts';
+import { BRIEF_EXCURSION_MINUTES, LIMIT_C } from '../../../server/domain/config.ts';
 import { ExcursionList } from '../../components/ExcursionList.tsx';
 import { GapList } from '../../components/GapList.tsx';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
@@ -20,11 +20,11 @@ function FridgeReport({ fridge }: { fridge: FridgeSummary }) {
   const { analysis } = fridge;
   const sustained = analysis.excursions.filter((excursion) => !excursion.brief);
   const minutesAbove = sustained.reduce((sum, excursion) => sum + excursion.durationMinutes, 0);
-  let summary = `Stayed at or under ${fridge.limitC}°C the whole time.`;
+  let summary = `Stayed at or under ${LIMIT_C}°C the whole time.`;
   if (analysis.latest === null) {
     summary = 'No readings for these dates.';
   } else if (sustained.length > 0) {
-    summary = `Above ${fridge.limitC}°C ${sustained.length} time${sustained.length === 1 ? '' : 's'}, ${formatDuration(minutesAbove)} in total.`;
+    summary = `Above ${LIMIT_C}°C ${sustained.length} time${sustained.length === 1 ? '' : 's'}, ${formatDuration(minutesAbove)} in total.`;
   }
   const briefCount = analysis.excursions.length - sustained.length;
 
@@ -33,7 +33,7 @@ function FridgeReport({ fridge }: { fridge: FridgeSummary }) {
       <h3 className="font-semibold">
         {fridge.name}{' '}
         <span className="text-sm font-normal text-slate-600">
-          · logger {fridge.loggerId ?? '—'} · limit {fridge.limitC}°C
+          · logger {fridge.loggerId ?? '—'}
         </span>
       </h3>
       <p className="text-sm">
@@ -45,7 +45,7 @@ function FridgeReport({ fridge }: { fridge: FridgeSummary }) {
         <div className="mt-2">
           <ExcursionList
             excursions={analysis.excursions}
-            label={`Times above ${fridge.limitC}°C`}
+            label={`Times above ${LIMIT_C}°C`}
             withYear
           />
         </div>

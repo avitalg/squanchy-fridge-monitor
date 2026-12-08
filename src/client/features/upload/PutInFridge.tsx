@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useId, useState } from 'react';
-import { DEFAULT_LIMIT_C } from '../../../server/domain/config.ts';
 import { formatDateTime } from '../../../shared/format.ts';
 import type { FridgeInfo, Unit } from '../../../shared/types.ts';
 import { fieldClass, labelClass, primaryButtonClass } from '../../components/controls.ts';
@@ -53,7 +52,6 @@ export function PutInFridge({ loggerId, unit, isNewLogger, start, fridges, onDon
           await api.createFridge({
             branch: branch.trim(),
             name: name.trim(),
-            limitC: DEFAULT_LIMIT_C,
           })
         ).id;
       await api.assignLogger(loggerId, fridgeId, start);

@@ -51,7 +51,6 @@ export interface FridgeInfo {
   id: number;
   branch: string;
   name: string;
-  limitC: number;
   /** The logger in this fridge now, if any. */
   loggerId: string | null;
 }

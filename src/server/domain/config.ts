@@ -1,8 +1,6 @@
 /** Every threshold the analysis uses, in one place. */
-export const DEFAULT_LIMIT_C = 5;
-/** A limit outside this range is a typo, not a fridge. */
-export const MIN_LIMIT_C = -30;
-export const MAX_LIMIT_C = 30;
+/** The same for every fridge: we have no sign that fridges differ, so it is not a setting. */
+export const LIMIT_C = 5;
 export const GAP_MINUTES = 60;
 export const BRIEF_EXCURSION_MINUTES = 30;
 /** An excursion that crosses the edge of the chosen dates is followed this far outside them. */

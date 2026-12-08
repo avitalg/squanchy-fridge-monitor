@@ -239,7 +239,7 @@ describe('UploadPage', () => {
   it('names the fridge of each logger in the list, since Summer thinks in fridges', async () => {
     const user = userEvent.setup();
     vi.mocked(api.settings).mockResolvedValue({
-      fridges: [{ id: 1, branch: 'Haifa', name: 'Dairy', limitC: 5, loggerId: 'TL-0512' }],
+      fridges: [{ id: 1, branch: 'Haifa', name: 'Dairy', loggerId: 'TL-0512' }],
       loggers: [
         { id: 'TL-0512', unit: 'C', fridgeId: 1 },
         { id: 'TL-0702', unit: 'C', fridgeId: null },
@@ -301,7 +301,7 @@ describe('UploadPage', () => {
     const user = userEvent.setup();
     const loose: FilePreview = { ...haifa('C'), loggerId: 'TL-0900', fridges: [], problems: [] };
     vi.mocked(api.settings).mockResolvedValue({
-      fridges: [{ id: 4, branch: 'Haifa', name: 'Dairy', limitC: 5, loggerId: null }],
+      fridges: [{ id: 4, branch: 'Haifa', name: 'Dairy', loggerId: null }],
       loggers: [],
     });
     vi.mocked(api.upload)

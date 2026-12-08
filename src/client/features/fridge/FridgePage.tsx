@@ -7,7 +7,7 @@ import {
   formatDateTime,
   formatTemp,
 } from '../../../shared/format.ts';
-import { BRIEF_EXCURSION_MINUTES, GAP_MINUTES } from '../../../server/domain/config.ts';
+import { BRIEF_EXCURSION_MINUTES, GAP_MINUTES, LIMIT_C } from '../../../server/domain/config.ts';
 import { panelClass, textLinkClass } from '../../components/controls.ts';
 import { ExcursionList, ExcursionTag } from '../../components/ExcursionList.tsx';
 import { GapList } from '../../components/GapList.tsx';
@@ -115,7 +115,7 @@ export function FridgePage() {
         </div>
         <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
           <StatusBadge status={analysis.status} />
-          {describeProblem(analysis, fridge.limitC)}
+          {describeProblem(analysis, LIMIT_C)}
         </p>
       </header>
 
@@ -126,11 +126,11 @@ export function FridgePage() {
           <p className="text-sm text-slate-600">No readings for these dates.</p>
         ) : (
           <>
-            <TempChart readings={readings} analysis={analysis} limitC={fridge.limitC} />
+            <TempChart readings={readings} analysis={analysis} />
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
               <span>
                 <span className="mr-1 inline-block h-0.5 w-4 bg-red-600 align-middle" />
-                Limit {fridge.limitC}°C
+                Limit {LIMIT_C}°C
               </span>
               <span>
                 <span className="mr-1 inline-block size-3 bg-red-600/20 align-middle" />
@@ -151,13 +151,13 @@ export function FridgePage() {
       </Section>
 
       <Section
-        title={`Times above ${fridge.limitC}°C`}
+        title={`Times above ${LIMIT_C}°C`}
         info={
           <Rules
             rules={[
               [
                 <ExcursionTag brief={false} />,
-                `Above ${fridge.limitC}°C for more than ${BRIEF_EXCURSION_MINUTES} minutes. Turns the fridge red.`,
+                `Above ${LIMIT_C}°C for more than ${BRIEF_EXCURSION_MINUTES} minutes. Turns the fridge red.`,
               ],
               [
                 <ExcursionTag brief />,
@@ -168,12 +168,9 @@ export function FridgePage() {
         }
       >
         {analysis.excursions.length === 0 ? (
-          <AllClear>Never above {fridge.limitC}°C in these dates</AllClear>
+          <AllClear>Never above {LIMIT_C}°C in these dates</AllClear>
         ) : (
-          <ExcursionList
-            excursions={analysis.excursions}
-            label={`Times above ${fridge.limitC}°C`}
-          />
+          <ExcursionList excursions={analysis.excursions} label={`Times above ${LIMIT_C}°C`} />
         )}
       </Section>
 
