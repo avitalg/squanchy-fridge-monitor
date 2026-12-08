@@ -3,10 +3,10 @@ import type { FridgeInfo, LoggerInfo, Overview } from '../../shared/types.ts';
 import { createApp } from '../app.ts';
 import { openDb } from '../db.ts';
 import { sampleUploads } from './sampleFiles.ts';
-import { loadSampleWeek, seedIfEmpty } from './seed.ts';
+import { addDemoFridges, loadSampleWeek, seedIfEmpty } from './seed.ts';
 
 describe('seed', () => {
-  it('sets up 12 branches once, with TL-0417 moved to Display 2', async () => {
+  it('sets up only what the email names, once, with TL-0417 moved to Display 2', async () => {
     const db = openDb(':memory:');
     seedIfEmpty(db);
     seedIfEmpty(db);
@@ -16,7 +16,19 @@ describe('seed', () => {
       loggers: (await request(app).get('/api/loggers')).body as LoggerInfo[],
     };
 
-    expect(new Set(settings.fridges.map((fridge) => fridge.branch)).size).toBe(12);
+    expect(settings.fridges.map((fridge) => `${fridge.branch} / ${fridge.name}`).sort()).toEqual([
+      'Haifa / Dairy',
+      'Jerusalem / Dairy',
+      'Rishon LeZion / Cream cakes',
+      'Tel Aviv / Display 2',
+      'Tel Aviv / Walk-in',
+    ]);
+    expect(settings.loggers.map((logger) => logger.id).sort()).toEqual([
+      'TL-0231',
+      'TL-0388',
+      'TL-0417',
+      'TL-0512',
+    ]);
     const byName = (branch: string, name: string) =>
       settings.fridges.find((fridge) => fridge.branch === branch && fridge.name === name);
     expect(byName('Tel Aviv', 'Display 2')?.loggerId).toBe('TL-0417');
@@ -29,6 +41,7 @@ describe('the sample week, uploaded', () => {
   it('shows every case from the email with the right colour', async () => {
     const db = openDb(':memory:');
     seedIfEmpty(db);
+    addDemoFridges(db);
     const app = createApp(db);
     const files = sampleUploads();
 
@@ -74,6 +87,7 @@ describe('loadSampleWeek', () => {
     const statuses = overview.branches.flatMap((branch) =>
       branch.fridges.map((fridge) => `${fridge.branch}/${fridge.name}:${fridge.analysis.status}`),
     );
+    expect(new Set(overview.branches.map((branch) => branch.branch)).size).toBe(12);
     expect(statuses).toContain('Beersheba/Walk-in:red');
     expect(statuses).toContain('Eilat/Dairy:grey');
   });
