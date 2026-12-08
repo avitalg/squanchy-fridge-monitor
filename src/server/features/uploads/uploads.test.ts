@@ -132,7 +132,7 @@ describe('uploads', () => {
       expect(preview.unitSource).toBe('guessed');
       expect(preview.suggestedUnit).toBe('C');
       expect(preview.problems).toContain(
-        'Read as °F, because 36–42 is too warm for a fridge in °C. Wrong? Use °C',
+        'Read as °F, because 36–42 is too warm for a fridge in °C',
       );
       const logger = (await request(api.app).get('/api/loggers/TL-0231')).body;
       expect(logger.unit).toBe('F');

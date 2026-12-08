@@ -12,6 +12,14 @@ export const TREND_MIN_HOURS = 12;
 export const TREND_MIN_C_PER_DAY = 1;
 /** A fridge in °C never reads this warm, and one in °F never reads this cold. */
 export const UNIT_SANITY_LINE = 20;
+/**
+ * A logger nobody has set a unit for is read as °F when nearly all its values sit in this range:
+ * a fridge in °C never reads 32-50 for a day without someone noticing, one in °F does.
+ */
+export const FRIDGE_F_MIN = 32;
+export const FRIDGE_F_MAX = 50;
+export const UNIT_GUESS_MIN_READINGS = 96;
+export const UNIT_GUESS_MIN_SHARE = 0.9;
 export const OVERVIEW_DAYS = 7;
 export const MAX_PERIOD_DAYS = 366;
 /** A logger move this far past the newest reading is a typo in the date, not a plan. */

@@ -116,7 +116,7 @@ export interface FilePreview {
   fileName: string;
   loggerId: string | null;
   unit: Unit;
-  unitSource: 'file' | 'settings' | 'default';
+  unitSource: 'file' | 'settings' | 'guessed' | 'default';
   /** Fridges the logger was in during the file's dates (more than one if it was moved). */
   fridges: { id: number; branch: string; name: string }[];
   readingCount: number;

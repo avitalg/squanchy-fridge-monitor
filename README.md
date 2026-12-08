@@ -58,7 +58,7 @@ React (Vite, Tailwind, TanStack Query) → Express REST API → SQLite (`node:sq
 
 - **SQLite, not Postgres.** It runs with nothing to install, and a year of readings for 21 loggers is about 730,000 rows. The cost: one server process, and synchronous queries, so date ranges are capped at a year.
 - **Columns are found by content**, not configured per branch: the column with the most dates is the time, the numeric one is the temperature. That handles "the columns move around" without a setup screen.
-- **The unit is a logger setting, not a guess.** Reading high values as °F would turn a broken fridge at 25°C into −3.9°C. The upload preview warns instead, with a one-tap "Use °F" for Summer to confirm.
+- **The unit comes from the file, the logger, or a narrow guess.** A new logger whose readings (at least a day) almost all sit at 32–50 is read as °F, and the preview says so with a one-tap "Use °C". Anything less clear only warns, because reading a broken 25°C fridge as °F would hide it.
 - **The overview shows the last 7 days of data**, not of the calendar, because uploads are weekly.
 - **The inspector report is a print-friendly page**, not a generated PDF: no extra library, and it works from a phone.
 
