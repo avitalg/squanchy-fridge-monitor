@@ -123,6 +123,33 @@ describe('overview and report', () => {
     });
   });
 
+  // Decided in the QA review (F2, option A; SPEC §5, "At the end"): silence is measured to the newest reading
+  // from any branch, so a branch that downloads earlier in the week shows amber. A false "Check" is
+  // a phone call; a dead logger that looks fine is a missed excursion.
+  it('shows a branch whose files were downloaded days earlier as amber, up to the newest data from any branch', async () => {
+    const eilat = await api.addFridge('Eilat', 'Dairy');
+    await api.assign('TL-0700', eilat, '2026-09-01T00:00');
+    await api.upload([
+      {
+        name: 'TL-0700.csv',
+        content: csv([
+          ['2026-09-11 06:00', 3.8],
+          ['2026-09-11 06:15', 3.9],
+        ]),
+      },
+    ]);
+    const overview: Overview = (await request(api.app).get('/api/overview')).body;
+    const early = overview.branches
+      .flatMap((branch) => branch.fridges)
+      .find((fridge) => fridge.id === eilat);
+    expect(early?.analysis.status).toBe('amber');
+    expect(early?.analysis.gaps.at(-1)).toEqual({
+      start: '2026-09-11T06:15:00',
+      end: '2026-09-14T06:45:00',
+      minutes: 3 * 24 * 60 + 30,
+    });
+  });
+
   describe('an excursion that crosses the edge of the chosen dates', () => {
     let haifa: number;
 
