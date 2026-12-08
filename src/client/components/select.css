@@ -1,0 +1,87 @@
+/* The look of every dropdown. The class is `field-select`, used through `selectClass` in controls.ts. */
+
+/* Replaces the browser's select arrow so every menu matches the other fields. */
+@utility field-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23475569' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5 10 12.5 15 7.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 1rem 1rem;
+}
+
+/*
+ * Where the browser lets CSS style the open menu (Chrome and Edge), draw it like the rest of the
+ * app: large rows, the chosen one marked. Other browsers keep their own menu, which on a phone
+ * is already a native picker.
+ */
+@supports (appearance: base-select) {
+  .field-select,
+  .field-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .field-select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    /* The arrow is drawn by ::picker-icon below. */
+    background-image: none;
+  }
+
+  .field-select::picker-icon {
+    content: '';
+    width: 1rem;
+    height: 1rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23475569' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5 10 12.5 15 7.5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    transition: rotate 0.15s;
+  }
+
+  .field-select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  .field-select::picker(select) {
+    margin-block: 0.375rem;
+    padding: 0.375rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 12px 32px -12px rgb(15 23 42 / 0.3);
+    max-height: min(22rem, 60vh);
+  }
+
+  .field-select option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.75rem;
+    font-size: 1rem;
+    color: #0f172a;
+    cursor: pointer;
+  }
+
+  .field-select option:hover,
+  .field-select option:focus-visible {
+    background: #f1f5f9;
+  }
+
+  .field-select option:checked {
+    font-weight: 600;
+    background: #f1f5f9;
+  }
+
+  .field-select option:disabled {
+    color: #94a3b8;
+    cursor: default;
+  }
+
+  .field-select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: #0f172a;
+  }
+}
