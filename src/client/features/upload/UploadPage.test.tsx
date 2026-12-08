@@ -90,6 +90,10 @@ describe('UploadPage', () => {
       expect(screen.getByText('eilat.csv')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Save 672 new readings' })).toBeEnabled();
       expect(input).toHaveValue('');
+      // Each card already shows its own problems, so the summary doesn't count them.
+      expect(
+        screen.getByText('2 files · 672 new readings. Nothing is saved until you press Save.'),
+      ).toBeInTheDocument();
     });
 
     it('says so when every reading is already saved', async () => {
