@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type DragEvent, useState } from 'react';
 import { Link } from 'react-router';
+import { plural } from '../../../shared/format.ts';
 import type { Unit, UploadFileInput, UploadResult } from '../../../shared/types.ts';
 import { primaryButtonClass, textLinkClass } from '../../components/controls.ts';
 import { ErrorMessage } from '../../components/PageState.tsx';
@@ -77,7 +78,7 @@ export function UploadPage() {
   const waitingForLogger = previews.filter((preview) => preview.loggerId === null).length;
   // Readings that clash with saved ones are not new either, but they are not "already saved".
   const allAlreadySaved = previews.every((preview) => preview.differentCount === 0);
-  const fileCount = `${previews.length} ${previews.length === 1 ? 'file' : 'files'}`;
+  const fileCount = plural(previews.length, 'file');
   const loggerIds = settings.data?.loggers.map((logger) => logger.id) ?? [];
 
   return (
@@ -134,7 +135,7 @@ export function UploadPage() {
         <>
           {result.saved ? (
             <p className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
-              Saved {totalSaved} new readings from {fileCount}.{' '}
+              Saved {plural(totalSaved, 'new reading')} from {fileCount}.{' '}
               <Link to="/" className={textLinkClass}>
                 See all fridges
               </Link>
@@ -149,7 +150,8 @@ export function UploadPage() {
                 </p>
               ) : (
                 <p className="text-sm text-slate-600">
-                  {fileCount} · {totalNew} new readings. Nothing is saved until you press Save.
+                  {fileCount} · {plural(totalNew, 'new reading')}. Nothing is saved until you press
+                  Save.
                   {totalNew === 0 && !isBusy && (
                     <span className="mt-1 block font-medium text-slate-800">
                       {allAlreadySaved
@@ -190,7 +192,7 @@ export function UploadPage() {
                 disabled={isBusy || totalNew === 0}
                 className={`${primaryButtonClass} w-full py-3 md:w-auto`}
               >
-                Save {totalNew} new readings
+                Save {plural(totalNew, 'new reading')}
               </button>
             </div>
           )}

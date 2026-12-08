@@ -5,7 +5,7 @@ import type {
   UploadFileInput,
   UploadResult,
 } from '../../../shared/types.ts';
-import { formatDateTime, formatDuration } from '../../../shared/format.ts';
+import { formatDateTime, formatDuration, plural } from '../../../shared/format.ts';
 import type { Db } from '../../db.ts';
 import { analyze } from '../../domain/analyze.ts';
 import { DEFAULT_LIMIT_C, UNIT_SANITY_LINE } from '../../domain/config.ts';
@@ -29,8 +29,6 @@ function betterUnit(typicalValue: number | null, unit: Unit): Unit | null {
   return looksLike === unit ? null : looksLike;
 }
 
-const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
-
 function median(values: number[]): number | null {
   if (values.length === 0) {
     return null;
@@ -39,7 +37,15 @@ function median(values: number[]): number | null {
   return sorted[Math.floor(sorted.length / 2)];
 }
 
-function processFile(db: Db, file: UploadFileInput, save: boolean): FilePreview {
+/** The times of readings already seen in this upload, by logger. */
+type SeenInUpload = Map<string, Set<string>>;
+
+function processFile(
+  db: Db,
+  file: UploadFileInput,
+  save: boolean,
+  seen: SeenInUpload,
+): FilePreview {
   const parsed = parseLoggerFile(file.name, file.content);
   const loggerId = findLoggerId(file.loggerId ?? '') ?? parsed.loggerId;
   const logger = loggerId === null ? undefined : getLogger(db, loggerId);
@@ -63,7 +69,15 @@ function processFile(db: Db, file: UploadFileInput, save: boolean): FilePreview 
     (reading) =>
       !times.some((t) => t.start <= reading.ts && (t.end === null || reading.ts < t.end)),
   ).length;
-  const newReadingCount = readings.filter((reading) => !stored.has(reading.ts)).length;
+  // Two files of one logger can overlap; a preview saves nothing, so count the overlap once here.
+  const seenTimes = seen.get(loggerId ?? '') ?? new Set<string>();
+  const newReadingCount = readings.filter(
+    (reading) => !stored.has(reading.ts) && !seenTimes.has(reading.ts),
+  ).length;
+  if (loggerId !== null) {
+    readings.forEach((reading) => seenTimes.add(reading.ts));
+    seen.set(loggerId, seenTimes);
+  }
   // Same time, another value: most likely the wrong logger. Saved readings are never replaced.
   const differentCount = readings.filter(
     (reading) => stored.has(reading.ts) && stored.get(reading.ts) !== reading.tempC,
@@ -142,5 +156,6 @@ function processFile(db: Db, file: UploadFileInput, save: boolean): FilePreview 
 
 /** Parses every file; saves the readings only when `save` is true. */
 export function processUploads(db: Db, files: UploadFileInput[], save: boolean): UploadResult {
-  return { saved: save, files: files.map((file) => processFile(db, file, save)) };
+  const seen: SeenInUpload = new Map();
+  return { saved: save, files: files.map((file) => processFile(db, file, save, seen)) };
 }

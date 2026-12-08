@@ -14,6 +14,10 @@ export function formatDate(ts: string, { withYear = false } = {}): string {
   return `${dayName} ${day}/${month}${withYear ? `/${year}` : ''}`;
 }
 
+/** `1 reading`, `2 readings`. */
+export const plural = (count: number, word: string): string =>
+  `${count} ${word}${count === 1 ? '' : 's'}`;
+
 export function formatDuration(totalMinutes: number): string {
   const days = Math.floor(totalMinutes / 1440);
   const hours = Math.floor((totalMinutes % 1440) / 60);

@@ -1,5 +1,5 @@
 import type { FilePreview, Unit } from '../../../shared/types.ts';
-import { formatDateTime } from '../../../shared/format.ts';
+import { formatDateTime, plural } from '../../../shared/format.ts';
 import { panelClass, selectClass } from '../../components/controls.ts';
 
 interface Props {
@@ -32,7 +32,7 @@ export function FilePreviewCard({
   saved = false,
 }: Props) {
   const { loggerId, suggestedUnit } = preview;
-  let readings: React.ReactNode = `${preview.readingCount} readings · ${preview.newReadingCount} new`;
+  let readings: React.ReactNode = `${plural(preview.readingCount, 'reading')} · ${preview.newReadingCount} new`;
   if (saved) {
     readings = `${preview.savedCount} saved`;
   } else if (
@@ -42,7 +42,8 @@ export function FilePreviewCard({
   ) {
     readings = (
       <>
-        {preview.readingCount} readings · <span className="text-emerald-700">Already saved</span>
+        {plural(preview.readingCount, 'reading')} ·{' '}
+        <span className="text-emerald-700">Already saved</span>
       </>
     );
   }
@@ -101,7 +102,9 @@ export function FilePreviewCard({
         <Row label="Readings">{readings}</Row>
         {preview.first && preview.last && (
           <Row label="Dates">
-            {formatDateTime(preview.first)} – {formatDateTime(preview.last)}
+            {preview.first === preview.last
+              ? formatDateTime(preview.first)
+              : `${formatDateTime(preview.first)} – ${formatDateTime(preview.last)}`}
           </Row>
         )}
       </dl>

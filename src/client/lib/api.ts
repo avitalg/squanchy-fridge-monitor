@@ -19,10 +19,16 @@ export interface FridgeFormValues {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', ...init?.headers },
+    });
+  } catch {
+    // On a phone between branches, this is the error Summer will meet most.
+    throw new Error('Could not reach the server. Check the connection and try again.');
+  }
   const text = await response.text();
   const body = text === '' ? undefined : JSON.parse(text);
   if (!response.ok) {
