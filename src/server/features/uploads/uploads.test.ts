@@ -174,6 +174,34 @@ describe('uploads', () => {
     expect(preview.problems).toEqual([]);
   });
 
+  it('counts a reading once when two files in the same upload both have it', async () => {
+    await api.assign('TL-0512', await api.addFridge('Jerusalem', 'Dairy'), '2026-09-01T00:00');
+    const files = [
+      {
+        name: 'TL-0512 part 1.csv',
+        content: csv([
+          ['2026-09-14 06:00', 3.8],
+          ['2026-09-14 06:15', 3.9],
+          ['2026-09-14 06:30', 4.0],
+        ]),
+      },
+      {
+        name: 'TL-0512 part 2.csv',
+        content: csv([
+          ['2026-09-14 06:15', 3.9],
+          ['2026-09-14 06:30', 4.0],
+          ['2026-09-14 06:45', 4.1],
+        ]),
+      },
+    ];
+
+    const preview = await api.upload(files, true);
+    expect(preview.files.map((file) => file.newReadingCount)).toEqual([3, 1]);
+
+    const saved = await api.upload(files);
+    expect(saved.files.map((file) => file.savedCount)).toEqual([3, 1]);
+  });
+
   it('reports a file with no readings', async () => {
     const preview = (await api.upload([{ name: 'TL-0512.csv', content: 'hello' }], true)).files[0];
     expect(preview.readingCount).toBe(0);

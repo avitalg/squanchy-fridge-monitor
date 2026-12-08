@@ -28,6 +28,24 @@ const haifa = (unit: 'C' | 'F'): FilePreview => ({
 });
 
 describe('UploadPage', () => {
+  it('says "1 new reading" in the summary and on the Save button', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.settings).mockResolvedValue({ fridges: [], loggers: [] });
+    vi.mocked(api.upload).mockResolvedValue({ saved: false, files: [haifa('F')] });
+    renderWithClient(
+      <MemoryRouter>
+        <UploadPage />
+      </MemoryRouter>,
+    );
+
+    await user.upload(screen.getByLabelText(/Choose files/), new File(['x'], 'haifa dairy.csv'));
+
+    expect(
+      await screen.findByText('1 file · 1 new reading. Nothing is saved until you press Save.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save 1 new reading' })).toBeEnabled();
+  });
+
   it('switches a logger to °F from the preview and reads the file again', async () => {
     const user = userEvent.setup();
     vi.mocked(api.settings).mockResolvedValue({ fridges: [], loggers: [] });

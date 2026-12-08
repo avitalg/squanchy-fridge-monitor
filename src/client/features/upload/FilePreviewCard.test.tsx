@@ -31,6 +31,25 @@ describe('FilePreviewCard', () => {
     expect(screen.getByText('No data for 2 h 15 m from Mon 14/09 06:15')).toBeInTheDocument();
   });
 
+  it('says "1 reading", and one time when the file has one reading', () => {
+    render(
+      <FilePreviewCard
+        preview={{
+          ...jerusalem,
+          readingCount: 1,
+          newReadingCount: 1,
+          first: '2026-09-21T00:00:00',
+          last: '2026-09-21T00:00:00',
+          problems: [],
+        }}
+        loggerIds={[]}
+        onPickLogger={() => {}}
+      />,
+    );
+    expect(screen.getByText('1 reading · 1 new')).toBeInTheDocument();
+    expect(screen.getByText('Mon 21/09 00:00')).toBeInTheDocument();
+  });
+
   it('lets Summer pick the logger when the file does not say', async () => {
     const onPickLogger = vi.fn();
     render(

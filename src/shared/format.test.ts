@@ -5,6 +5,7 @@ import {
   formatDateTime,
   formatDuration,
   formatTemp,
+  plural,
 } from './format.ts';
 
 describe('formatDateTime', () => {
@@ -14,6 +15,14 @@ describe('formatDateTime', () => {
 
   it('adds the year when asked', () => {
     expect(formatDateTime('2026-09-14T06:15:00', { withYear: true })).toBe('Mon 14/09/2026 06:15');
+  });
+});
+
+describe('plural', () => {
+  it('says one reading, not one readings', () => {
+    expect(plural(1, 'reading')).toBe('1 reading');
+    expect(plural(0, 'reading')).toBe('0 readings');
+    expect(plural(672, 'reading')).toBe('672 readings');
   });
 });
 

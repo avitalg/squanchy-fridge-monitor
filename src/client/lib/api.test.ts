@@ -32,6 +32,18 @@ describe('api', () => {
     );
   });
 
+  it('says the server could not be reached, not the browser\'s "Failed to fetch"', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+    await expect(api.upload([], false)).rejects.toThrow(
+      'Could not reach the server. Check the connection and try again.',
+    );
+  });
+
   it('loads a fridge page from its readings', async () => {
     const fetch = vi.fn(async () => reply(200, {}));
     vi.stubGlobal('fetch', fetch);
