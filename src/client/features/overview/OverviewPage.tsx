@@ -115,8 +115,9 @@ export function OverviewPage() {
     .sort((a, b) => STATUSES.indexOf(a.analysis.status) - STATUSES.indexOf(b.analysis.status));
   const waiting = visible.filter(isWaiting).sort(byName);
   const allGood = visible.filter((fridge) => fridge.analysis.status === 'green').sort(byName);
-  const linkTo = (id: number) =>
-    period ? `/fridges/${id}?from=${period.from}&to=${period.to}` : undefined;
+  // The whole query string goes along (dates, branch, colour), so "All fridges" can bring it back.
+  const query = searchParams.toString();
+  const linkTo = (id: number) => `/fridges/${id}${query === '' ? '' : `?${query}`}`;
 
   return (
     <div className="space-y-6">

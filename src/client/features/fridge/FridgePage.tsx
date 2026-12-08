@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import {
   describeProblem,
   describeTrend,
@@ -75,6 +75,7 @@ function Rules({ rules }: { rules: [term: React.ReactNode, meaning: string][] })
 export function FridgePage() {
   const id = Number(useParams().id);
   const period = usePeriodFromUrl();
+  const [searchParams] = useSearchParams();
   const [isMovingLogger, setIsMovingLogger] = useState(false);
   const { data, error } = useQuery({
     ...queries.fridge(id, period),
@@ -93,7 +94,11 @@ export function FridgePage() {
   const trend = describeTrend(analysis.trendCPerDay);
   return (
     <div className="space-y-4">
-      <Link to="/" className={`text-sm ${textLinkClass}`}>
+      {/* The overview's dates and filters came in the URL: hand them back. */}
+      <Link
+        to={searchParams.size === 0 ? '/' : `/?${searchParams}`}
+        className={`text-sm ${textLinkClass}`}
+      >
         ← All fridges
       </Link>
       <header className={panelClass}>
