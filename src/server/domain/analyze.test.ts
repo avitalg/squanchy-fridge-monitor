@@ -201,9 +201,49 @@ describe('analyze', () => {
     expect(analyze(series('2026-09-14T00:00:00', [3, 4, 5])).trendCPerDay).toBeNull();
   });
 
-  it('is grey with no valid readings', () => {
+  it('is grey with no readings at all', () => {
     expect(analyze([]).status).toBe('grey');
-    expect(analyze([at('06:00', null)]).status).toBe('grey');
+  });
+
+  // A logger that only wrote ERR did send a file: "no data" would read as "file not uploaded".
+  it('makes a fridge whose logger wrote only errors amber, not grey', () => {
+    const result = analyze([at('06:00', null), at('06:15', null)]);
+    expect(result).toMatchObject({ status: 'amber', errorReadings: 2, latest: null });
+  });
+
+  it('counts silence that runs into the chosen dates from the last reading before them', () => {
+    const span = {
+      from: '2026-09-15T00:00:00',
+      to: '2026-09-16T00:00:00',
+      dataEnd: '2026-09-16T00:00:00',
+    };
+    const readings = [
+      at('20:00', 3.1), // before the dates: the logger's last reading for 14 hours
+      ...series('2026-09-15T10:00:00', Array(56).fill(3.2)),
+    ];
+    const result = analyze(readings, span);
+    expect(result.gaps).toEqual([
+      { start: '2026-09-14T20:00:00', end: '2026-09-15T10:00:00', minutes: 840 },
+    ]);
+    expect(result.status).toBe('amber');
+  });
+
+  it('has no gap at the start when the reading before the dates is recent', () => {
+    const span = spanUntil('2026-09-14T00:30:00');
+    expect(
+      analyze([at('23:45', 3, '2026-09-13'), at('00:00', 3), at('00:15', 3)], span).gaps,
+    ).toEqual([]);
+  });
+
+  // The trend is shown rounded ("Warming 1°C a day"), so it is judged rounded too.
+  it('judges the trend as it is shown, rounded to 0.1°C a day', () => {
+    const rising = (perDay: number) =>
+      series(
+        '2026-09-14T00:00:00',
+        Array.from({ length: 97 }, (_, i) => 2 + (perDay * i) / 96),
+      );
+    expect(analyze(rising(0.94))).toMatchObject({ trendCPerDay: 0.9, isWarming: false });
+    expect(analyze(rising(0.95))).toMatchObject({ trendCPerDay: 1, isWarming: true });
   });
 
   it('is green when everything is fine', () => {

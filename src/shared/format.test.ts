@@ -106,6 +106,32 @@ describe('describeProblem', () => {
     );
   });
 
+  it('names the error readings when the logger wrote nothing else', () => {
+    expect(describeProblem({ ...base, status: 'amber', latest: null, errorReadings: 96 }, 5)).toBe(
+      '96 error readings',
+    );
+  });
+
+  it('says how an excursion that runs into missing data ended, in plain words', () => {
+    const analysis: Analysis = {
+      ...base,
+      status: 'red',
+      excursions: [
+        {
+          start: '2026-09-14T06:15:00',
+          end: null,
+          endReason: 'no-data',
+          durationMinutes: 0,
+          peakC: 8,
+          brief: false,
+        },
+      ],
+    };
+    expect(describeProblem(analysis, 5)).toBe(
+      'Above 5°C until the data stops on Mon 14/09 (peak 8.0°C)',
+    );
+  });
+
   it('says "1 error reading", not "1 error readings"', () => {
     expect(describeProblem({ ...base, status: 'amber', errorReadings: 1 }, 5)).toBe(
       '1 error reading',
