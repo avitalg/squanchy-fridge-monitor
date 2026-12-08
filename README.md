@@ -21,8 +21,6 @@ npm test             # all tests
 npm run dev          # API on :3000, page with hot reload on :5173
 ```
 
-Or with Docker: `docker compose up --build`, then open http://localhost:3000. The database lives in the `fridge-data` volume, so it survives restarts.
-
 ### Try it with the sample week
 
 `sample-data/` is a made-up week (14–20 Sept 2026) in five file layouts, with every problem from Summer's email planted in it. One command loads it:
@@ -33,7 +31,7 @@ npm run load-sample
 
 Then `npm start` (or refresh the page if the app is already running). Running it again adds nothing.
 
-To try the Upload screen yourself instead, choose all the files in `sample-data/`, pick **TL-0702** for `export (3).csv` (it doesn't say which logger it's from), and press **Save**. With Docker, do it this way.
+To try the Upload screen yourself instead, choose all the files in `sample-data/`, pick **TL-0702** for `export (3).csv` (it doesn't say which logger it's from), and press **Save**.
 
 | Fridge                      | You should see                                                          |
 | --------------------------- | ----------------------------------------------------------------------- |

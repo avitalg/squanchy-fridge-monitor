@@ -55,4 +55,3 @@
 ## Anything else
 
 - The sample week ([src/server/seed/sampleFiles.ts](src/server/seed/sampleFiles.ts)) is also a test: [sampleWeek.test.ts](src/server/seed/sampleWeek.test.ts) uploads it and checks that every case from the email gets the right colour.
-- Docker was tested by building the image, uploading the sample week and restarting the container: the overview matched the README table and the data survived the restart.
