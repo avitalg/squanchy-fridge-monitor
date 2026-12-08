@@ -1,11 +1,11 @@
 import type { FilePreview, Unit } from '../../../shared/types.ts';
 import { formatDateTime, plural } from '../../../shared/format.ts';
-import { panelClass, selectClass } from '../../components/controls.ts';
+import { panelClass, selectClass, tapTargetClass } from '../../components/controls.ts';
 
 interface Props {
   preview: FilePreview;
   /** Known loggers, offered when the file does not say which one it is. */
-  loggerIds: string[];
+  loggers: { id: string; label: string }[];
   onPickLogger: (loggerId: string) => void;
   /** The logger Summer picked for this file, so she can change it. */
   pickedLoggerId?: string;
@@ -17,7 +17,7 @@ interface Props {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-x-3 py-1.5">
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="text-slate-600">{label}</dt>
       <dd className="min-w-0 font-medium wrap-break-word">{children}</dd>
     </div>
   );
@@ -25,7 +25,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 export function FilePreviewCard({
   preview,
-  loggerIds,
+  loggers,
   onPickLogger,
   pickedLoggerId,
   onUseUnit,
@@ -50,9 +50,9 @@ export function FilePreviewCard({
   const selectId = `logger-${preview.fileName}`;
   return (
     <article className={`${panelClass} text-sm`}>
-      <h3 className="truncate font-semibold" title={preview.fileName}>
+      <h2 className="truncate font-semibold" title={preview.fileName}>
         {preview.fileName}
-      </h3>
+      </h2>
       <dl className="mt-2 divide-y divide-slate-100">
         <Row label="Logger">
           {(saved || pickedLoggerId === undefined) && preview.loggerId !== null ? (
@@ -73,9 +73,9 @@ export function FilePreviewCard({
                 <option value="" disabled>
                   Choose…
                 </option>
-                {loggerIds.map((id) => (
-                  <option key={id} value={id}>
-                    {id}
+                {loggers.map((logger) => (
+                  <option key={logger.id} value={logger.id}>
+                    {logger.label}
                   </option>
                 ))}
               </select>
@@ -98,7 +98,7 @@ export function FilePreviewCard({
         <Row label="Unit">
           <span>°{preview.unit}</span>
           {preview.unit === 'F' && (
-            <span className="ml-1 text-xs font-normal text-slate-500">(converted to °C)</span>
+            <span className="ml-1 text-xs font-normal text-slate-600">(converted to °C)</span>
           )}
         </Row>
         <Row label="Readings">{readings}</Row>
@@ -120,7 +120,7 @@ export function FilePreviewCard({
               <button
                 type="button"
                 onClick={() => onUseUnit(loggerId, suggestedUnit)}
-                className="mt-1 rounded-lg bg-amber-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-800"
+                className={`${tapTargetClass} mt-1 rounded-lg bg-amber-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-800`}
               >
                 Use °{suggestedUnit} for {loggerId}
               </button>

@@ -44,6 +44,8 @@ describe('UploadPage', () => {
       await screen.findByText('1 file · 1 new reading. Nothing is saved until you press Save.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save 1 new reading' })).toBeEnabled();
+    // So a screen reader says what the files turned out to be without being asked to look.
+    expect(screen.getByRole('status')).toHaveTextContent('1 file · 1 new reading');
   });
 
   it('switches a logger to °F from the preview and reads the file again', async () => {
@@ -211,6 +213,9 @@ describe('UploadPage', () => {
       ).toBeInTheDocument();
       expect(screen.queryByText(/new readings ·/)).not.toBeInTheDocument();
       expect(screen.queryByText(/Nothing new to save/)).not.toBeInTheDocument();
+      // The card says 672 readings, so a disabled "Save 0 new readings" would contradict it.
+      expect(screen.getByRole('button', { name: 'Choose a logger to save' })).toBeDisabled();
+      expect(screen.queryByRole('button', { name: /^Save 0/ })).not.toBeInTheDocument();
     });
 
     it('starts over with Clear', async () => {
@@ -223,6 +228,33 @@ describe('UploadPage', () => {
       expect(screen.queryByText('eilat.csv')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument();
     });
+  });
+
+  it('names the fridge of each logger in the list, since Summer thinks in fridges', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.settings).mockResolvedValue({
+      fridges: [{ id: 1, branch: 'Haifa', name: 'Dairy', limitC: 5, loggerId: 'TL-0512' }],
+      loggers: [
+        { id: 'TL-0512', unit: 'C', fridgeId: 1 },
+        { id: 'TL-0702', unit: 'C', fridgeId: null },
+      ],
+    });
+    vi.mocked(api.upload).mockResolvedValue({
+      saved: false,
+      files: [{ ...haifa('C'), loggerId: null, fridges: [], problems: [] }],
+    });
+    renderWithClient(
+      <MemoryRouter>
+        <UploadPage />
+      </MemoryRouter>,
+    );
+
+    await user.upload(screen.getByLabelText(/Choose files/), new File(['x'], 'export (3).csv'));
+
+    expect(
+      await screen.findByRole('option', { name: 'TL-0512 · Haifa Dairy' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'TL-0702 · not in a fridge' })).toBeInTheDocument();
   });
 
   it('lets Summer change the logger she picked for a file that does not name one', async () => {
@@ -252,10 +284,10 @@ describe('UploadPage', () => {
 
     await user.upload(screen.getByLabelText(/Choose files/), new File(['x'], 'export (3).csv'));
     await user.selectOptions(await screen.findByLabelText('Logger'), 'TL-0512');
-    await screen.findByDisplayValue('TL-0512');
+    await screen.findByDisplayValue(/^TL-0512/);
     await user.selectOptions(screen.getByLabelText('Logger'), 'TL-0702');
 
-    expect(await screen.findByDisplayValue('TL-0702')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue(/^TL-0702/)).toBeInTheDocument();
     expect(vi.mocked(api.upload).mock.lastCall?.[0][0].loggerId).toBe('TL-0702');
   });
 });

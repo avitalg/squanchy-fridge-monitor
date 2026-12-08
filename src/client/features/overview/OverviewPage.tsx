@@ -1,11 +1,17 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import type { FridgeSummary, Status } from '../../../shared/types.ts';
-import { panelClass, selectClass, textLinkClass } from '../../components/controls.ts';
+import {
+  panelClass,
+  selectClass,
+  tapTargetClass,
+  textLinkClass,
+} from '../../components/controls.ts';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { queries } from '../../lib/queries.ts';
+import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { FridgeRow, FridgeTile } from './FridgeTile.tsx';
 
 const STATUSES: Status[] = ['red', 'amber', 'grey', 'green'];
@@ -38,7 +44,7 @@ function FridgeRows({
     <section aria-label={title} className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-semibold tracking-tight">
-          {title} <span className="font-normal text-slate-500">· {fridges.length}</span>
+          {title} <span className="font-normal text-slate-600">· {fridges.length}</span>
         </h2>
         {action}
       </div>
@@ -53,6 +59,7 @@ function FridgeRows({
 }
 
 export function OverviewPage() {
+  usePageTitle('Fridges');
   const [searchParams, setSearchParams] = useSearchParams();
   const period = usePeriodFromUrl();
   const { data, error } = useQuery({
@@ -140,7 +147,7 @@ export function OverviewPage() {
               type="button"
               aria-pressed={item === status}
               onClick={() => setFilter('status', item === status ? '' : item)}
-              className={`flex items-center gap-1 rounded-full py-0.5 pr-2 pl-0.5 text-sm transition ${
+              className={`${tapTargetClass} flex items-center gap-1 rounded-full py-0.5 pr-2 pl-0.5 text-sm transition ${
                 item === status
                   ? 'bg-white ring-2 ring-slate-900'
                   : 'bg-white/60 ring-1 ring-slate-200 hover:bg-white'
@@ -185,7 +192,7 @@ export function OverviewPage() {
           <h2 id="needs-attention" className="font-semibold tracking-tight">
             Needs attention
           </h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {attention.map((fridge) => (
               <FridgeTile key={fridge.id} fridge={fridge} to={linkTo(fridge.id)} />
             ))}

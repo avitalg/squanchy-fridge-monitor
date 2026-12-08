@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FridgeInfo } from '../../../shared/types.ts';
-import { panelClass } from '../../components/controls.ts';
+import { panelClass, tapTargetClass } from '../../components/controls.ts';
 import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { api, type FridgeFormValues } from '../../lib/api.ts';
+import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { queries } from '../../lib/queries.ts';
 import { FridgeForm } from './FridgeForm.tsx';
 
@@ -54,14 +55,14 @@ function FridgeRow({ fridge, branches }: { fridge: FridgeInfo; branches: string[
     <li className="flex items-center justify-between gap-3 py-2.5 text-sm">
       <span className="min-w-0">
         <span className="font-medium">{fridge.name}</span>
-        <span className="block text-xs text-slate-500">
+        <span className="block text-xs text-slate-600">
           Limit {fridge.limitC}°C · {fridge.loggerId ?? 'no logger'}
         </span>
       </span>
       <button
         onClick={() => setIsEditing(true)}
         aria-label={`Edit ${fridge.branch} ${fridge.name}`}
-        className="shrink-0 rounded-lg px-2.5 py-1 font-medium text-sky-700 hover:bg-sky-50"
+        className={`${tapTargetClass} shrink-0 rounded-lg px-2.5 py-1 font-medium text-sky-700 hover:bg-sky-50`}
       >
         Edit
       </button>
@@ -70,6 +71,7 @@ function FridgeRow({ fridge, branches }: { fridge: FridgeInfo; branches: string[
 }
 
 export function SettingsPage() {
+  usePageTitle('Settings');
   const { data, error } = useQuery(queries.settings());
   const createFridge = useMutation({ mutationFn: api.createFridge });
   if (error) {
@@ -94,7 +96,7 @@ export function SettingsPage() {
       <Section title="Fridges">
         {branches.map((branch) => (
           <div key={branch}>
-            <h3 className="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
+            <h3 className="text-xs font-semibold tracking-[0.14em] text-slate-600 uppercase">
               {branch}
             </h3>
             <ul className="divide-y divide-slate-100">

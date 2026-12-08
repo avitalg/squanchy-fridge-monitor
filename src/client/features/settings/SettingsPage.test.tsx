@@ -62,6 +62,18 @@ describe('SettingsPage', () => {
     expect(api.updateFridge).toHaveBeenCalledWith(1, { branch: 'Haifa', name: 'Dairy', limitC: 8 });
   });
 
+  it('announces a failed save as an alert', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.settings).mockResolvedValue(settings('C'));
+    vi.mocked(api.updateFridge).mockRejectedValue(new Error('That already exists'));
+    renderWithClient(<SettingsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Haifa Dairy' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('That already exists');
+  });
+
   it('shows no Delete button until a fridge is being edited', async () => {
     vi.mocked(api.settings).mockResolvedValue(settings('C'));
     renderWithClient(<SettingsPage />);

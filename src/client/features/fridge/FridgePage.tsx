@@ -16,6 +16,7 @@ import { ErrorMessage, Loading } from '../../components/PageState.tsx';
 import { PeriodPicker, usePeriodFromUrl } from '../../components/PeriodPicker.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { queries } from '../../lib/queries.ts';
+import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { MoveLoggerForm } from './MoveLoggerForm.tsx';
 import { TempChart } from './TempChart.tsx';
 
@@ -80,6 +81,7 @@ export function FridgePage() {
     // A new period of this fridge keeps the chart up while it loads. Another fridge does not.
     placeholderData: (previous) => (previous?.fridge.id === id ? previous : undefined),
   });
+  usePageTitle(data ? data.fridge.name : 'Fridge');
   if (error) {
     return <ErrorMessage message={error.message} />;
   }
@@ -97,7 +99,7 @@ export function FridgePage() {
       <header className={panelClass}>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
+            <p className="text-xs font-semibold tracking-[0.14em] text-slate-600 uppercase">
               {fridge.branch}
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">{fridge.name}</h1>
@@ -107,7 +109,7 @@ export function FridgePage() {
               {formatTemp(analysis.latest?.tempC ?? null)}
             </p>
             {analysis.latest && (
-              <p className="mt-1.5 text-xs text-slate-500">{formatDateTime(analysis.latest.ts)}</p>
+              <p className="mt-1.5 text-xs text-slate-600">{formatDateTime(analysis.latest.ts)}</p>
             )}
           </div>
         </div>
@@ -121,7 +123,7 @@ export function FridgePage() {
 
       <Section title="Temperature">
         {readings.length === 0 ? (
-          <p className="text-sm text-slate-500">No readings for these dates.</p>
+          <p className="text-sm text-slate-600">No readings for these dates.</p>
         ) : (
           <>
             <TempChart readings={readings} analysis={analysis} limitC={fridge.limitC} />
@@ -225,13 +227,13 @@ export function FridgePage() {
           </div>
         )}
         {data.loggerHistory.length === 0 ? (
-          <p className="text-sm text-slate-500">No logger yet</p>
+          <p className="text-sm text-slate-600">No logger yet</p>
         ) : (
           <ul className="space-y-1 text-sm">
             {data.loggerHistory.map((entry) => (
               <li
                 key={`${entry.loggerId}-${entry.start}`}
-                className={entry.end ? 'text-slate-500' : ''}
+                className={entry.end ? 'text-slate-600' : ''}
               >
                 <span className="font-medium">{entry.loggerId}</span>{' '}
                 <span>

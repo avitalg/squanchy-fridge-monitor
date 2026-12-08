@@ -52,6 +52,21 @@ describe('settings', () => {
     },
   );
 
+  // A name with no spaces and hundreds of characters stretches every list it is shown in.
+  it.each([
+    ['Branch', { branch: 'x'.repeat(61), name: 'Dairy' }],
+    ['Fridge name', { branch: 'Haifa', name: 'x'.repeat(61) }],
+  ])('refuses a %s of more than 60 characters, and accepts exactly 60', async (field, body) => {
+    const tooLong = await request(api.app)
+      .post('/api/fridges')
+      .send({ ...body, limitC: 5 });
+    expect(tooLong.status).toBe(400);
+    expect(tooLong.body.detail).toBe(`${field} must be at most 60 characters`);
+
+    const longest = { ...body, branch: body.branch.slice(0, 60), name: body.name.slice(0, 60) };
+    expect((await request(api.app).post('/api/fridges').send(longest)).status).toBe(201);
+  });
+
   it('gives a fridge the default limit when none is sent', async () => {
     const response = await request(api.app)
       .post('/api/fridges')
@@ -171,6 +186,39 @@ describe('assignments', () => {
 
     expect(response.status).toBe(409);
     expect(response.body.detail).toBe('This move must come after Thu 17/09/2026 06:00');
+  });
+
+  // A mistyped year (2099, 2062) would make every later move of the logger and the fridge
+  // "before the last one", and there is no way to undo a move. The clock is not used, so
+  // the rule can't depend on what day the tests run.
+  describe('a move far after the newest reading', () => {
+    let fridgeId: number;
+
+    beforeEach(async () => {
+      fridgeId = await api.addFridge('Haifa', 'Dairy');
+      await api.upload([{ name: 'TL-0231.csv', content: csv([['2026-09-20 23:45', 3.9]]) }]);
+    });
+
+    const move = (start: string) =>
+      request(api.app).post('/api/assignments').send({ loggerId: 'TL-0231', fridgeId, start });
+
+    it('is refused, and the logger can still be moved to the right date', async () => {
+      const typo = await move('2099-09-21T00:00');
+
+      expect(typo.status).toBe(400);
+      expect(typo.body.detail).toBe(
+        'That is more than 31 days after the newest reading (Sun 20/09/2026 23:45): check the date',
+      );
+      expect((await move('2026-09-21T00:00')).status).toBe(201);
+    });
+
+    it('is allowed up to 31 days after it, since the file can come later than the move', async () => {
+      expect((await move('2026-10-21T23:45')).status).toBe(201);
+    });
+
+    it('is refused a minute past the 31 days', async () => {
+      expect((await move('2026-10-21T23:46')).status).toBe(400);
+    });
   });
 
   it('answers 422 when the fridge in the body does not exist', async () => {
