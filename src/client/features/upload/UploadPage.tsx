@@ -74,6 +74,12 @@ export function UploadPage() {
     .reduce((sum, preview) => sum + preview.newReadingCount, 0);
   const totalSaved = previews.reduce((sum, preview) => sum + preview.savedCount, 0);
   const withProblems = previews.filter((preview) => preview.problems.length > 0).length;
+  // A file waiting for its logger or clashing with saved readings also has nothing to save yet,
+  // but calling it "already saved" would tell Summer there is nothing left to do.
+  const allAlreadySaved = previews.every(
+    (preview) => preview.loggerId !== null && preview.differentCount === 0,
+  );
+  const fileCount = `${previews.length} ${previews.length === 1 ? 'file' : 'files'}`;
   const loggerIds = settings.data?.loggers.map((logger) => logger.id) ?? [];
 
   return (
@@ -130,7 +136,7 @@ export function UploadPage() {
         <>
           {result.saved ? (
             <p className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
-              Saved {totalSaved} new readings from {previews.length} files.{' '}
+              Saved {totalSaved} new readings from {fileCount}.{' '}
               <Link to="/" className={textLinkClass}>
                 See all fridges
               </Link>
@@ -138,13 +144,13 @@ export function UploadPage() {
           ) : (
             <div className="flex flex-wrap items-start justify-between gap-2">
               <p className="text-sm text-slate-600">
-                {previews.length} files · {totalNew} new readings · {withProblems} with something to
-                check. Nothing is saved until you press Save.
+                {fileCount} · {totalNew} new readings · {withProblems} with something to check.
+                Nothing is saved until you press Save.
                 {totalNew === 0 && !isBusy && (
                   <span className="mt-1 block font-medium text-slate-800">
-                    {previews.some((preview) => preview.differentCount > 0)
-                      ? 'Nothing new to save: check the files marked below.'
-                      : 'Nothing new to save: these readings are already saved.'}
+                    {allAlreadySaved
+                      ? 'Nothing new to save: these readings are already saved.'
+                      : 'Nothing new to save: check the files marked below.'}
                   </span>
                 )}
               </p>
